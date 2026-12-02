@@ -5,11 +5,11 @@ export interface HighlightState {
   selectedId: string | null;
   /** 当前高亮中心：优先 hover，其次 selected */
   activeId: string | null;
-  /** 自身 + 全部祖先（上游） */
-  ancestors: Set<string>;
-  /** 自身 + 全部后代（下游） */
-  descendants: Set<string>;
-  /** 上下游并集 */
+  /** 自身 + 直接前置（上游） */
+  upstream: Set<string>;
+  /** 自身 + 直接后继（下游） */
+  downstream: Set<string>;
+  /** 直接前后并集 */
   related: Set<string>;
 }
 
@@ -17,8 +17,8 @@ const EMPTY: HighlightState = {
   hoveredId: null,
   selectedId: null,
   activeId: null,
-  ancestors: new Set(),
-  descendants: new Set(),
+  upstream: new Set(),
+  downstream: new Set(),
   related: new Set(),
 };
 

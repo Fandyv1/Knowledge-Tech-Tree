@@ -14,7 +14,7 @@ import {
   type FlowEdge,
   type FlowNode,
 } from '../lib/layout';
-import { getLineage } from '../lib/graph';
+import { getNeighborhood } from '../lib/graph';
 import { HighlightContext, type HighlightState } from './HighlightContext';
 import KnowledgeNodeCard from './KnowledgeNodeCard';
 import ConstellationEdge from './ConstellationEdge';
@@ -178,31 +178,32 @@ function TechTreeInner({
         hoveredId,
         selectedId,
         activeId: null,
-        ancestors: new Set<string>(),
-        descendants: new Set<string>(),
+        upstream: new Set<string>(),
+        downstream: new Set<string>(),
         related: new Set<string>(),
       };
     }
 
-    const { ancestors, descendants, related } = getLineage(index, activeId);
-    return { hoveredId, selectedId, activeId, ancestors, descendants, related };
+    const { upstream, downstream, related } = getNeighborhood(index, activeId);
+    return { hoveredId, selectedId, activeId, upstream, downstream, related };
   }, [hoveredId, selectedId, index]);
 
   // 边的高亮：上游链转黄铜金、下游链转冷青，其余变淡。节点坐标不受影响。
   const styledEdges = useMemo<FlowEdge[]>(() => {
     if (!highlight.activeId) return edges;
 
-    const { ancestors, descendants } = highlight;
+    const { upstream, downstream } = highlight;
     return edges.map((edge) => {
-      const upstream =
-        ancestors.has(edge.source) && ancestors.has(edge.target);
-      const downstream =
-        descendants.has(edge.source) && descendants.has(edge.target);
+      // 只点亮与当前节点直接相连的边：前置 → 当前、当前 → 后继
+      const isUpstream =
+        edge.target === highlight.activeId && upstream.has(edge.source);
+      const isDownstream =
+        edge.source === highlight.activeId && downstream.has(edge.target);
       return {
         ...edge,
-        className: upstream
+        className: isUpstream
           ? 'ktt-edge-up'
-          : downstream
+          : isDownstream
             ? 'ktt-edge-down'
             : 'ktt-edge-faded',
       };

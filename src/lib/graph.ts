@@ -154,6 +154,29 @@ export function getLineage(index: GraphIndex, nodeId: string): Lineage {
   return { ancestors, descendants, related };
 }
 
+export interface Neighborhood {
+  /** 自身 + 直接前置 */
+  upstream: Set<string>;
+  /** 自身 + 直接后继 */
+  downstream: Set<string>;
+  /** 直接前后并集 */
+  related: Set<string>;
+}
+
+/** 悬停高亮：只取直接前置与直接后继（一跳），不扩散到整条链路。 */
+export function getNeighborhood(
+  index: GraphIndex,
+  nodeId: string,
+): Neighborhood {
+  const upstream = new Set<string>(index.prerequisites.get(nodeId) ?? []);
+  const downstream = new Set<string>(index.successors.get(nodeId) ?? []);
+  upstream.add(nodeId);
+  downstream.add(nodeId);
+
+  const related = new Set<string>([...upstream, ...downstream]);
+  return { upstream, downstream, related };
+}
+
 /** 详情页推荐：以当前节点为前置的第一个后继节点。 */
 export function getNextSuggestion(
   index: GraphIndex,

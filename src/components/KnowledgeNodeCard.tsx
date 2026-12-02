@@ -49,15 +49,15 @@ function StarGlyph({ radius, color }: { radius: number; color: string }) {
  * 避免每次 hover 触发 React Flow 的全量节点 diff。
  */
 function KnowledgeNodeCard({ id, data }: NodeProps<FlowNode>) {
-  const { activeId, ancestors, descendants, selectedId } = useHighlight();
+  const { activeId, upstream, downstream, selectedId } = useHighlight();
   const { node, category, depth, starClass, radius } = data;
 
   const relation =
     activeId === id
       ? 'self'
-      : ancestors.has(id)
+      : upstream.has(id)
         ? 'up'
-        : descendants.has(id)
+        : downstream.has(id)
           ? 'down'
           : 'none';
   const dimmed = activeId !== null && relation === 'none';

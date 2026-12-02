@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { goals } from '../data/goals';
 import { collectGoalIssues } from './validate';
-import { buildGraphIndex, countByCategory, getHighlightSet, getLineage } from './graph';
+import {
+  buildGraphIndex,
+  countByCategory,
+  getHighlightSet,
+  getLineage,
+  getNeighborhood,
+} from './graph';
 import { zhihuSearchUrl } from './zhihu';
 
 const aiLlm = goals[0]!;
@@ -92,6 +98,15 @@ describe('图索引', () => {
     expect(descendants?.has('sft')).toBe(true);
     expect(descendants?.has('rlhf')).toBe(true);
     expect(descendants?.has('attention')).toBe(false);
+  });
+
+  it('直接前后只包含一跳邻居', () => {
+    const neighbors = getNeighborhood(index, 'transformer');
+    expect(neighbors.upstream.has('attention')).toBe(true);
+    expect(neighbors.downstream.has('pretraining')).toBe(true);
+    expect(neighbors.upstream.has('neural-net')).toBe(false);
+    expect(neighbors.downstream.has('rlhf')).toBe(false);
+    expect(neighbors.related.has('transformer')).toBe(true);
   });
 
   it('前后链路同时返回祖先与后代', () => {
