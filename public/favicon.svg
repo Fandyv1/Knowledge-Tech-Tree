@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 64 64" width="64" height="64" fill="none" role="img">
+  <title>知识科技树</title>
+  <desc>墨色方牌上的黄铜金晶核四芒星</desc>
+  <rect width="64" height="64" rx="14" fill="#070910"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#F8F5EC" stroke-opacity="0.12"/>
+  <g>
+    <path d="M56.42 39.0A25.4 25.4 0 0 1 39.0 56.42" fill="none" stroke="#F8F5EC" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/><path d="M25.0 56.42A25.4 25.4 0 0 1 7.58 39.0" fill="none" stroke="#F8F5EC" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/><path d="M7.58 25.0A25.4 25.4 0 0 1 25.0 7.58" fill="none" stroke="#F8F5EC" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/><path d="M39.0 7.58A25.4 25.4 0 0 1 56.42 25.0" fill="none" stroke="#F8F5EC" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M32.00 13.40 C34.05 25.68 38.32 29.95 50.60 32.00 C38.32 34.05 34.05 38.32 32.00 50.60 C29.95 38.32 25.68 34.05 13.40 32.00 C25.68 29.95 29.95 25.68 32.00 13.40 Z" fill="#F8F5EC"/>
+    <path d="M32.00 25.60 C32.70 29.82 34.18 31.30 38.40 32.00 C34.18 32.70 32.70 34.18 32.00 38.40 C31.30 34.18 29.82 32.70 25.60 32.00 C29.82 31.30 31.30 29.82 32.00 25.60 Z" fill="#C9A96A"/>
+  </g>
+</svg>

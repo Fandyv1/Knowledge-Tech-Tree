@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
-import type { LearningGoal } from '../types';
 import { goals } from '../data/goals';
-import { matchGoal } from '../lib/matchGoal';
+import { buildSearchTarget, matchSearch, type SearchTarget } from '../lib/search';
 import {
   ANALYSIS_STEP_COUNT,
   buildAnalysisSteps,
@@ -16,11 +15,11 @@ export type HomeState =
   | {
       phase: 'analyzing';
       query: string;
-      goal: LearningGoal;
+      target: SearchTarget;
       stepIndex: number;
       durations: number[];
     }
-  | { phase: 'leaving'; query: string; goal: LearningGoal };
+  | { phase: 'leaving'; query: string; target: SearchTarget };
 
 type HomeAction =
   | { type: 'CHANGE'; value: string }
@@ -48,15 +47,15 @@ function reducer(state: HomeState, action: HomeAction): HomeState {
         return { phase: 'idle', query: raw, shakeToken: shakeTokenOf(state) + 1 };
       }
 
-      const goal = matchGoal(trimmed, goals);
-      if (!goal) {
+      const match = matchSearch(trimmed, goals);
+      if (!match) {
         return { phase: 'noMatch', query: raw, attempted: trimmed };
       }
 
       return {
         phase: 'analyzing',
         query: raw,
-        goal,
+        target: buildSearchTarget(match),
         stepIndex: 0,
         durations: action.durations,
       };
@@ -65,12 +64,12 @@ function reducer(state: HomeState, action: HomeAction): HomeState {
     case 'TICK':
       if (state.phase !== 'analyzing') return state;
       return state.stepIndex >= ANALYSIS_STEP_COUNT - 1
-        ? { phase: 'leaving', query: state.query, goal: state.goal }
+        ? { phase: 'leaving', query: state.query, target: state.target }
         : { ...state, stepIndex: state.stepIndex + 1 };
 
     case 'SKIP':
       if (state.phase !== 'analyzing') return state;
-      return { phase: 'leaving', query: state.query, goal: state.goal };
+      return { phase: 'leaving', query: state.query, target: state.target };
 
     default:
       return state;
@@ -92,7 +91,7 @@ export interface HomeMachine {
  * 步骤推进的 timer 由单个 effect 持有，跳过、卸载、重复提交都由 cleanup 兜住。
  */
 export function useAnalysisMachine(
-  onFinish: (goal: LearningGoal) => void,
+  onFinish: (target: SearchTarget) => void,
 ): HomeMachine {
   const reducedMotion = useReducedMotion();
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -115,8 +114,8 @@ export function useAnalysisMachine(
   const stepIndex = state.phase === 'analyzing' ? state.stepIndex : -1;
   const stepDelay =
     state.phase === 'analyzing' ? (state.durations[state.stepIndex] ?? 500) : 0;
-  const activeGoal =
-    state.phase === 'analyzing' || state.phase === 'leaving' ? state.goal : null;
+  const activeTarget =
+    state.phase === 'analyzing' || state.phase === 'leaving' ? state.target : null;
   const activeQuery = state.query;
 
   useEffect(() => {
@@ -127,13 +126,13 @@ export function useAnalysisMachine(
 
   // 唯一导航出口：自然结束与「跳过动画」都汇聚到 leaving，不会重复跳转
   useEffect(() => {
-    if (phase !== 'leaving' || !activeGoal) return;
-    onFinish(activeGoal);
-  }, [phase, activeGoal, onFinish]);
+    if (phase !== 'leaving' || !activeTarget) return;
+    onFinish(activeTarget);
+  }, [phase, activeTarget, onFinish]);
 
   const steps = useMemo(
-    () => (activeGoal ? buildAnalysisSteps(activeGoal, activeQuery) : []),
-    [activeGoal, activeQuery],
+    () => (activeTarget ? buildAnalysisSteps(activeTarget.goal, activeQuery) : []),
+    [activeTarget, activeQuery],
   );
 
   const progress =

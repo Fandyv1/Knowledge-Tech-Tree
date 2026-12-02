@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { LearningGoal } from '../types';
 import { goals } from '../data/goals';
 import { useAnalysisMachine } from '../hooks/useAnalysisMachine';
+import type { SearchTarget } from '../lib/search';
 import SearchBox from '../components/SearchBox';
 import AnalysisProgress from '../components/AnalysisProgress';
 import NoMatchHint from '../components/NoMatchHint';
+import BrandMark from '../components/BrandMark';
 
 const DISCLAIMER = '分析基于本地预设知识库，未调用大模型';
 
@@ -13,8 +14,13 @@ export default function HomePage() {
   const navigate = useNavigate();
 
   const handleFinish = useCallback(
-    (goal: LearningGoal) => {
-      navigate(`/tree/${goal.id}`, { state: { fromSearch: true } });
+    (target: SearchTarget) => {
+      const query = target.node
+        ? `?scope=lineage&focus=${encodeURIComponent(target.node.id)}`
+        : '';
+      navigate(`/tree/${target.baseGoal.id}${query}`, {
+        state: { fromSearch: true },
+      });
     },
     [navigate],
   );
@@ -27,7 +33,6 @@ export default function HomePage() {
 
   const primary = goals[0];
   const fallbackTitle = primary?.title ?? 'AI 大模型';
-  const examples = goals.map((goal) => goal.title);
   const starCount = goals.reduce((sum, goal) => sum + goal.nodes.length, 0);
   const linkCount = goals.reduce(
     (sum, goal) =>
@@ -47,7 +52,7 @@ export default function HomePage() {
 
       <header className="relative z-10 flex items-center justify-between px-5 pt-6 sm:px-9">
         <div className="flex items-center gap-2.5">
-          <BrandMark />
+          <BrandMark size={32} className="text-paper-50" />
           <div className="leading-none">
             <p className="font-serif text-[12.5px] tracking-[0.2em] text-paper-200">
               知识科技树
@@ -94,7 +99,6 @@ export default function HomePage() {
                   shakeToken={state.phase === 'idle' ? state.shakeToken : 0}
                   onChange={onChange}
                   onSubmit={onSubmit}
-                  examples={examples}
                 />
               </div>
 
@@ -139,36 +143,6 @@ function Stat({ label, value }: { label: string; value: string }) {
         {value}
       </span>
     </span>
-  );
-}
-
-/** 极简星徽：四芒星 + 外环，呼应游戏里的「宇宙组曲」角标 */
-function BrandMark() {
-  return (
-    <svg
-      width="30"
-      height="30"
-      viewBox="0 0 40 40"
-      aria-hidden="true"
-      focusable="false"
-      className="text-paper-200"
-    >
-      <circle
-        cx="20"
-        cy="20"
-        r="15.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.8"
-        opacity="0.5"
-      />
-      <path
-        d="M20 4.5C21 15 25 19 35.5 20C25 21 21 25 20 35.5C19 25 15 21 4.5 20C15 19 19 15 20 4.5Z"
-        fill="currentColor"
-        opacity="0.9"
-      />
-      <circle cx="20" cy="20" r="2" fill="#04050A" />
-    </svg>
   );
 }
 

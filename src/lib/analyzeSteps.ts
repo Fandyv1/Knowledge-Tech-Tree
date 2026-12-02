@@ -37,12 +37,16 @@ export function buildAnalysisSteps(
     .join('、');
 
   const trimmedInput = rawInput.trim();
+  const isLineage = goal.id.includes('::lineage::');
+  const focusTitle = goal.searchHints[0] ?? trimmedInput;
 
   return [
     {
       id: 'parse',
-      title: '解析学习目标',
-      detail: `从「${trimmedInput}」识别关键词：${goal.searchHints.join('、')}`,
+      title: isLineage ? '锁定知识点' : '解析学习目标',
+      detail: isLineage
+        ? `定位「${focusTitle}」，回溯它的全部前置节点`
+        : `从「${trimmedInput}」识别关键词：${goal.searchHints.join('、')}`,
     },
     {
       id: 'domains',
@@ -61,7 +65,7 @@ export function buildAnalysisSteps(
     },
     {
       id: 'layout',
-      title: '布局科技树',
+      title: isLineage ? '布局前置星图' : '布局科技树',
       detail: `自动分层布局中，共 ${layerCount} 层依赖结构…`,
     },
   ];

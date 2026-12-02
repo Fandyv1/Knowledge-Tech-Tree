@@ -28,11 +28,14 @@
 ## 三步开始
 
 1. **打开首页**：<https://knowledge-tech-tree-beta.vercel.app/>
-2. **输入想学的方向**，或直接点下方的示例标签：
-   - AI 大模型 / 大语言模型 / LLM
-   - Python 数据分析 / pandas / 数据分析
-   - 考研数学 / 高数 / 数一
-3. **等几秒**：页面会播放一段「解析 → 拆领域 → 找依赖 → 匹配素材 → 布局」的进度，然后进入星图。
+2. **输入学习目标，或具体知识点**：
+   - 学习目标：AI 大模型 / Python 数据分析 / 考研数学
+   - 知识点：Transformer 架构 / pandas DataFrame / 假设检验
+3. **等几秒**：页面播放「解析 → 拆领域 → 找依赖 → 匹配素材 → 布局」的进度。搜目标是完整星图，搜知识点则生成一张**只含该知识点 + 全部前置**的「前置星图」。
+
+### 搜索具体知识点
+
+输入框支持知识点标题、摘要和知乎关键词。例如输入「Transformer 架构」，会生成一张从数学基础、Python、机器学习一路到 Transformer 的前置星图；顶部可随时「查看完整星图」回到全量视图。
 
 ## 怎么读这张图
 
@@ -97,6 +100,9 @@
 **需要登录或付费吗？**
 不需要。没有账号体系、没有后端、没有数据库，打开即用。
 
+**能直接搜知识点吗？**
+可以。输入知识点标题或关键词（如「Transformer 架构」「pandas DataFrame」），会生成只包含该知识点及其全部前置的星图，而不是跳到完整大图。
+
 **手机上能用吗？**
 可以。画布满宽显示，双指缩放、拖拽平移；触屏没有 hover，直接点击星点进入详情。
 
@@ -105,6 +111,15 @@
 
 **打不开或页面空白？**
 先确认访问的是 <https://knowledge-tech-tree-beta.vercel.app/>；Vercel 偶发冷启动或网络波动，刷新即可。深层链接（如 /tree/ai-llm/node/rag）已配置 history fallback。
+
+## 标识
+
+主标「星枢」是一颗凹边四芒星，立在四段断续轨道之间，星心嵌一枚黄铜金晶核。星形直接取自画布上的
+节点路径——你看到的 logo，就是星图里每一颗星放大后的样子。
+
+- 规范与用法：[design/brand-sheet.html](design/brand-sheet.html)（浏览器直接打开）、[design/BRAND.md](design/BRAND.md)
+- 资产：`public/brand/`（主标 / 小尺寸 / 单色 / 亮底 / 组合标）、`public/favicon.svg`、`public/og-cover.png`
+- 站内组件：`src/components/BrandMark.tsx`
 
 ## 反馈与许可
 

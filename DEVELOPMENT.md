@@ -58,7 +58,7 @@ npm test          # 运行单元测试（Vitest）
 | 路径 | 页面 | 说明 |
 | --- | --- | --- |
 | `/` | 首页 | 搜索态 + 分析态同页切换，不改变路由 |
-| `/tree/:goalId` | 科技树 | 支持 `?focus=nodeId` 定位并高亮指定节点 |
+| `/tree/:goalId` | 科技树 | `?focus=nodeId` 定位；`?scope=lineage&focus=nodeId` 展示该知识点的前置子图 |
 | `/tree/:goalId/node/:nodeId` | 知识点详情 | 概述、用途、素材、知乎讨论四块 |
 | `*` | 404 | 友好提示 + 返回首页，不白屏 |
 
@@ -70,7 +70,7 @@ npm test          # 运行单元测试（Vitest）
 
 ## 「分析」是怎么实现的
 
-这是本项目最需要诚实说明的部分。相关实现集中在三个文件：
+这是本项目最需要诚实说明的部分。相关实现集中在四个文件：
 
 ### 1. `src/lib/matchGoal.ts` —— 输入匹配
 
@@ -90,7 +90,29 @@ npm test          # 运行单元测试（Vitest）
 
 别名匹配刻意放得较宽松，是为了降低演示门槛。**真实产品应把这一层替换为后端语义检索或向量召回。**
 
-### 2. `src/lib/analyzeSteps.ts` —— 步骤文案与时长
+### 2. `src/lib/search.ts` —— 目标 + 知识点统一匹配
+
+`matchSearch(input, goals)` 同时给学习目标和知识点打分：目标分数 ≥ 节点分数时进入完整星图，否则进入知识点。
+
+节点打分只使用标题、摘要、知乎关键词：
+
+| 条件 | 分值 |
+| --- | --- |
+| 输入 === 节点标题 | 100 |
+| 标题包含输入 | 80 |
+| 输入包含标题 | 70 |
+| 输入 === 某个知乎关键词 | 65 |
+| 关键词包含输入 | 55 |
+| 摘要包含输入 | 42 |
+
+命中知识点后用 `buildLineageGoal(goal, nodeId)` 生成子图：
+
+- 节点集合 = 目标节点 + 全部祖先（拓扑闭包），不包含后代；
+- 只保留子图实际出现的类别；
+- `id` 形如 `ai-llm::lineage::transformer`，避免与完整星图的布局缓存/视口记忆冲突；
+- 路由为 `/tree/:goalId?scope=lineage&focus=:nodeId`，顶部提供「查看完整星图」。
+
+### 3. `src/lib/analyzeSteps.ts` —— 步骤文案与时长
 
 `buildAnalysisSteps(goal, rawInput)` 生成 5 步文案。除第 1 步回显用户输入外，**所有数字都从 `goal` 实时计算**，数据改了文案自动跟着变：
 
@@ -102,7 +124,7 @@ npm test          # 运行单元测试（Vitest）
 
 `buildStepDurations(reducedMotion)` 先在 400–700ms 间随机取 5 个值，再整体缩放到 2.5–3.5s 的目标总时长，兼顾随机感与可控性。`prefers-reduced-motion` 下压缩到 900ms 内完成。
 
-### 3. `src/hooks/useAnalysisMachine.ts` —— 首页状态机
+### 4. `src/hooks/useAnalysisMachine.ts` —— 首页状态机
 
 四个相位的判别联合：
 
@@ -112,7 +134,7 @@ idle ──SUBMIT(未命中)──▶ noMatch（展示引导卡片）
 idle ──SUBMIT(命中)──▶ analyzing(step 0)
 analyzing ──TICK×4──▶ analyzing(step 4) ──TICK──▶ leaving
 analyzing ──SKIP──▶ leaving
-leaving ──(effect)──▶ navigate('/tree/:id', { state: { fromSearch: true } })
+leaving ──(effect)──▶ navigate('/tree/:id[?scope=lineage&focus=node]', { state: { fromSearch: true } })
 ```
 
 两个设计要点：
@@ -312,7 +334,8 @@ src/
 │       ├── math-exam.json        考研数学（24 节点 / 5 类别）
 │       └── index.ts              构建期 import + 开发期校验 + 查找函数
 ├── lib/                          纯函数层，不 import React
-│   ├── matchGoal.ts              归一化 + 打分匹配
+│   ├── matchGoal.ts              归一化 + 目标打分
+│   ├── search.ts                 目标/知识点统一匹配 + 前置子图
 │   ├── analyzeSteps.ts           步骤文案 + 时长序列
 │   ├── layout.ts                 径向排布：类别扇形 + 轨道容量 + 结果缓存
 │   ├── graph.ts                  前置/后继/祖先集合/拓扑分层
@@ -320,12 +343,13 @@ src/
 │   ├── validate.ts               唯一性 / 引用完整性 / 环检测
 │   ├── zhihu.ts                  知乎搜索 URL
 │   ├── matchGoal.test.ts         打分规则测试
+│   ├── search.test.ts            目标/知识点匹配与前置子图测试
 │   └── graph.test.ts             图算法与数据校验测试
 ├── hooks/
 │   ├── useAnalysisMachine.ts     首页状态机
 │   └── useReducedMotion.ts       动画降级
 ├── components/
-│   ├── SearchBox.tsx             输入 + 示例 chips + 抖动
+│   ├── SearchBox.tsx             输入 + 静态占位 + 抖动
 │   ├── AnalysisProgress.tsx      5 步进度 + 进度条 + 跳过
 │   ├── NoMatchHint.tsx           未命中引导卡片
 │   ├── TechTree.tsx              ReactFlow 容器 + 交互编排 + HUD

@@ -1,14 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-const DEFAULT_EXAMPLES = ['AI 大模型', 'Python 数据分析', '考研数学'];
-
 interface SearchBoxProps {
   value: string;
   shakeToken: number;
   onChange: (value: string) => void;
   onSubmit: (value?: string) => void;
-  /** 示例 chips，默认展示三个内置学习目标 */
-  examples?: string[];
 }
 
 export default function SearchBox({
@@ -16,9 +12,7 @@ export default function SearchBox({
   shakeToken,
   onChange,
   onSubmit,
-  examples,
 }: SearchBoxProps) {
-  const samples = examples && examples.length > 0 ? examples : DEFAULT_EXAMPLES;
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -62,7 +56,7 @@ export default function SearchBox({
           type="text"
           value={value}
           autoComplete="off"
-          placeholder="例如：AI 大模型"
+          placeholder="AI 大模型 / Python 数据分析 / 考研数学"
           aria-invalid={showEmptyHint}
           onChange={(event) => onChange(event.target.value)}
           className="field min-w-0"
@@ -85,24 +79,6 @@ export default function SearchBox({
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className="micro mr-1">SAMPLE</span>
-        {samples.map((example) => (
-          <button
-            key={example}
-            type="button"
-            className="chip"
-            onClick={() => {
-              onChange(example);
-              onSubmit(example);
-            }}
-          >
-            {example}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
-
-export { DEFAULT_EXAMPLES };

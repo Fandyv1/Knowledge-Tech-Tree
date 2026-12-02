@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { findGoalById } from '../data/goals';
 import { countByCategory } from '../lib/graph';
+import { buildLineageGoal } from '../lib/search';
 import TechTree, { type TechTreeHandle } from '../components/TechTree';
 import CategoryLegend from '../components/CategoryLegend';
 import NotFound from '../components/NotFound';
@@ -12,7 +13,19 @@ export default function TreePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const goal = useMemo(() => findGoalById(goalId), [goalId]);
+  const baseGoal = useMemo(() => findGoalById(goalId), [goalId]);
+  const focusNodeId = searchParams.get('focus');
+  const isLineageScope = searchParams.get('scope') === 'lineage';
+
+  const lineageGoal = useMemo(() => {
+    if (!baseGoal || !isLineageScope || !focusNodeId) return null;
+    return buildLineageGoal(baseGoal, focusNodeId);
+  }, [baseGoal, isLineageScope, focusNodeId]);
+
+  const goal = lineageGoal ?? baseGoal;
+  const focusNode = focusNodeId
+    ? baseGoal?.nodes.find((node) => node.id === focusNodeId) ?? null
+    : null;
 
   // fromSearch 只消费一次：读入后立即清除 history state，
   // 这样刷新与浏览器后退都不会重放入场动画。
@@ -45,7 +58,7 @@ export default function TreePage() {
     [goalId, navigate],
   );
 
-  if (!goal) {
+  if (!goal || !baseGoal) {
     return (
       <NotFound
         title="没有找到这个学习目标"
@@ -55,7 +68,6 @@ export default function TreePage() {
   }
 
   const counts = countByCategory(goal);
-  const focusNodeId = searchParams.get('focus');
   const edgeCount = goal.nodes.reduce(
     (total, node) => total + node.prerequisites.length,
     0,
@@ -69,7 +81,8 @@ export default function TreePage() {
             <div className="flex items-center gap-2.5">
               <span className="micro">CONSTELLATION</span>
               <span className="h-px w-8 bg-white/15" aria-hidden="true" />
-              <span className="micro">{goal.id.toUpperCase()}</span>
+              <span className="micro">{baseGoal.id.toUpperCase()}</span>
+              {lineageGoal && <span className="micro-strong">LINEAGE</span>}
             </div>
             <h1 className="display mt-1.5 truncate text-[22px] sm:text-[27px]">
               {goal.title}
@@ -77,6 +90,20 @@ export default function TreePage() {
             <p className="mt-1 line-clamp-2 max-w-[62ch] text-[12.5px] leading-relaxed text-paper-400 sm:truncate">
               {goal.subtitle}
             </p>
+            {lineageGoal && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="micro-strong">LINEAGE VIEW</span>
+                <span className="text-[12px] text-paper-400">
+                  仅显示到「{focusNode?.title ?? goal.title}」的全部前置
+                </span>
+                <Link
+                  to={`/tree/${baseGoal.id}`}
+                  className="btn-link text-[12px]"
+                >
+                  查看完整星图 →
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -144,7 +171,7 @@ export default function TreePage() {
         <TechTree
           goal={goal}
           playEntrance={playEntrance}
-          focusNodeId={focusNodeId}
+          focusNodeId={lineageGoal ? null : focusNodeId}
           onOpenNode={onOpenNode}
           onReady={onReady}
         />
