@@ -1,8 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { goals } from '../data/goals';
 import { useAnalysisMachine } from '../hooks/useAnalysisMachine';
 import type { SearchTarget } from '../lib/search';
+import { pickKnowledgePlaceholder } from '../lib/searchPlaceholder';
 import SearchBox from '../components/SearchBox';
 import AnalysisProgress from '../components/AnalysisProgress';
 import NoMatchHint from '../components/NoMatchHint';
@@ -31,6 +32,7 @@ export default function HomePage() {
   const analyzing = state.phase === 'analyzing' || state.phase === 'leaving';
   const activeIndex = state.phase === 'analyzing' ? state.stepIndex : -1;
 
+  const [searchPlaceholder] = useState(() => pickKnowledgePlaceholder(goals));
   const primary = goals[0];
   const fallbackTitle = primary?.title ?? 'AI 大模型';
   const starCount = goals.reduce((sum, goal) => sum + goal.nodes.length, 0);
@@ -99,6 +101,7 @@ export default function HomePage() {
                   shakeToken={state.phase === 'idle' ? state.shakeToken : 0}
                   onChange={onChange}
                   onSubmit={onSubmit}
+                  placeholder={searchPlaceholder}
                 />
               </div>
 

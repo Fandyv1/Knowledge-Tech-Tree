@@ -5,6 +5,8 @@ interface SearchBoxProps {
   shakeToken: number;
   onChange: (value: string) => void;
   onSubmit: (value?: string) => void;
+  /** 首页传入的随机知识点占位，默认回退到学习目标 */
+  placeholder?: string;
 }
 
 export default function SearchBox({
@@ -12,6 +14,7 @@ export default function SearchBox({
   shakeToken,
   onChange,
   onSubmit,
+  placeholder = 'AI 大模型',
 }: SearchBoxProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -56,7 +59,7 @@ export default function SearchBox({
           type="text"
           value={value}
           autoComplete="off"
-          placeholder="AI 大模型 / Python 数据分析 / 考研数学"
+          placeholder={placeholder}
           aria-invalid={showEmptyHint}
           onChange={(event) => onChange(event.target.value)}
           className="field min-w-0"

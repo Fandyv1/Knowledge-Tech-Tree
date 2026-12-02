@@ -336,6 +336,7 @@ src/
 ├── lib/                          纯函数层，不 import React
 │   ├── matchGoal.ts              归一化 + 目标打分
 │   ├── search.ts                 目标/知识点统一匹配 + 前置子图
+│   ├── searchPlaceholder.ts      随机知识点占位（每目标 4 个代表节点）
 │   ├── analyzeSteps.ts           步骤文案 + 时长序列
 │   ├── layout.ts                 径向排布：类别扇形 + 轨道容量 + 结果缓存
 │   ├── graph.ts                  前置/后继/祖先集合/拓扑分层
@@ -344,12 +345,13 @@ src/
 │   ├── zhihu.ts                  知乎搜索 URL
 │   ├── matchGoal.test.ts         打分规则测试
 │   ├── search.test.ts            目标/知识点匹配与前置子图测试
+│   ├── searchPlaceholder.test.ts 随机占位池测试
 │   └── graph.test.ts             图算法与数据校验测试
 ├── hooks/
 │   ├── useAnalysisMachine.ts     首页状态机
 │   └── useReducedMotion.ts       动画降级
 ├── components/
-│   ├── SearchBox.tsx             输入 + 静态占位 + 抖动
+│   ├── SearchBox.tsx             输入 + 随机知识点占位 + 抖动
 │   ├── AnalysisProgress.tsx      5 步进度 + 进度条 + 跳过
 │   ├── NoMatchHint.tsx           未命中引导卡片
 │   ├── TechTree.tsx              ReactFlow 容器 + 交互编排 + HUD
