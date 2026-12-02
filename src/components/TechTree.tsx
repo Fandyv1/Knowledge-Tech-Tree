@@ -14,7 +14,7 @@ import {
   type FlowEdge,
   type FlowNode,
 } from '../lib/layout';
-import { getHighlightSet } from '../lib/graph';
+import { getLineage } from '../lib/graph';
 import { HighlightContext, type HighlightState } from './HighlightContext';
 import KnowledgeNodeCard from './KnowledgeNodeCard';
 import ConstellationEdge from './ConstellationEdge';
@@ -171,30 +171,43 @@ function TechTreeInner({
     return () => observer.disconnect();
   }, []);
 
-  const highlight = useMemo<HighlightState>(
-    () => ({
-      hoveredId,
-      selectedId,
-      highlightSet: hoveredId
-        ? getHighlightSet(index, hoveredId)
-        : new Set<string>(),
-    }),
-    [hoveredId, selectedId, index],
-  );
+  const highlight = useMemo<HighlightState>(() => {
+    const activeId = hoveredId ?? selectedId;
+    if (!activeId) {
+      return {
+        hoveredId,
+        selectedId,
+        activeId: null,
+        ancestors: new Set<string>(),
+        descendants: new Set<string>(),
+        related: new Set<string>(),
+      };
+    }
 
-  // 边的高亮：祖先链路上的边转黄铜金，其余变淡。节点坐标不受影响。
+    const { ancestors, descendants, related } = getLineage(index, activeId);
+    return { hoveredId, selectedId, activeId, ancestors, descendants, related };
+  }, [hoveredId, selectedId, index]);
+
+  // 边的高亮：上游链转黄铜金、下游链转冷青，其余变淡。节点坐标不受影响。
   const styledEdges = useMemo<FlowEdge[]>(() => {
-    if (!hoveredId) return edges;
+    if (!highlight.activeId) return edges;
 
-    const set = highlight.highlightSet;
-    return edges.map((edge) => ({
-      ...edge,
-      className:
-        set.has(edge.source) && set.has(edge.target)
-          ? 'ktt-edge-active'
-          : 'ktt-edge-faded',
-    }));
-  }, [edges, hoveredId, highlight.highlightSet]);
+    const { ancestors, descendants } = highlight;
+    return edges.map((edge) => {
+      const upstream =
+        ancestors.has(edge.source) && ancestors.has(edge.target);
+      const downstream =
+        descendants.has(edge.source) && descendants.has(edge.target);
+      return {
+        ...edge,
+        className: upstream
+          ? 'ktt-edge-up'
+          : downstream
+            ? 'ktt-edge-down'
+            : 'ktt-edge-faded',
+      };
+    });
+  }, [edges, highlight]);
 
   const scheduleOpen = useCallback(
     (nodeId: string, immediate = false) => {

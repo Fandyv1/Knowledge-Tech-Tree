@@ -9,6 +9,8 @@ export interface GraphIndex {
   successors: Map<string, string[]>;
   /** nodeId → 全部祖先（间接前置）id 集合 */
   ancestors: Map<string, Set<string>>;
+  /** nodeId → 全部后代（间接后继）id 集合 */
+  descendants: Map<string, Set<string>>;
   /** nodeId → 拓扑层级（最长路径深度，起点为 0） */
   depth: Map<string, number>;
   /** 最大层级 */
@@ -40,11 +42,22 @@ export function buildGraphIndex(goal: LearningGoal): GraphIndex {
   const maxDepth = Math.max(0, ...depth.values());
 
   const ancestors = new Map<string, Set<string>>();
+  const descendants = new Map<string, Set<string>>();
   for (const node of goal.nodes) {
     ancestors.set(node.id, collectAncestors(node.id, prerequisites));
+    descendants.set(node.id, collectDescendants(node.id, successors));
   }
 
-  return { byId, prerequisites, successors, ancestors, depth, maxDepth, edgeCount };
+  return {
+    byId,
+    prerequisites,
+    successors,
+    ancestors,
+    descendants,
+    depth,
+    maxDepth,
+    edgeCount,
+  };
 }
 
 /**
@@ -95,12 +108,50 @@ function collectAncestors(
   return result;
 }
 
+/** 正向 BFS 收集全部后代。 */
+function collectDescendants(
+  nodeId: string,
+  successors: Map<string, string[]>,
+): Set<string> {
+  const result = new Set<string>();
+  const queue = [...(successors.get(nodeId) ?? [])];
+
+  while (queue.length > 0) {
+    const current = queue.shift() as string;
+    if (result.has(current)) continue;
+    result.add(current);
+    queue.push(...(successors.get(current) ?? []));
+  }
+
+  return result;
+}
+
 /** 悬停高亮用：节点自身 + 全部祖先。 */
 export function getHighlightSet(index: GraphIndex, nodeId: string): Set<string> {
   const ancestors = index.ancestors.get(nodeId);
   const result = new Set<string>(ancestors ? [...ancestors] : []);
   result.add(nodeId);
   return result;
+}
+
+export interface Lineage {
+  /** 自身 + 全部祖先 */
+  ancestors: Set<string>;
+  /** 自身 + 全部后代 */
+  descendants: Set<string>;
+  /** 上下游并集 */
+  related: Set<string>;
+}
+
+/** 前后链路：同时返回上游（祖先）与下游（后代），都包含节点自身。 */
+export function getLineage(index: GraphIndex, nodeId: string): Lineage {
+  const ancestors = new Set<string>(index.ancestors.get(nodeId) ?? []);
+  const descendants = new Set<string>(index.descendants.get(nodeId) ?? []);
+  ancestors.add(nodeId);
+  descendants.add(nodeId);
+
+  const related = new Set<string>([...ancestors, ...descendants]);
+  return { ancestors, descendants, related };
 }
 
 /** 详情页推荐：以当前节点为前置的第一个后继节点。 */

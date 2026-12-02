@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { goals } from '../data/goals';
 import { collectGoalIssues } from './validate';
-import { buildGraphIndex, countByCategory, getHighlightSet } from './graph';
+import { buildGraphIndex, countByCategory, getHighlightSet, getLineage } from './graph';
 import { zhihuSearchUrl } from './zhihu';
 
 const aiLlm = goals[0]!;
@@ -85,6 +85,22 @@ describe('图索引', () => {
     const set = getHighlightSet(index, 'transformer');
     expect(set.has('transformer')).toBe(true);
     expect(set.has('attention')).toBe(true);
+  });
+
+  it('后代集合包含间接后继', () => {
+    const descendants = index.descendants.get('transformer');
+    expect(descendants?.has('sft')).toBe(true);
+    expect(descendants?.has('rlhf')).toBe(true);
+    expect(descendants?.has('attention')).toBe(false);
+  });
+
+  it('前后链路同时返回祖先与后代', () => {
+    const lineage = getLineage(index, 'transformer');
+    expect(lineage.ancestors.has('attention')).toBe(true);
+    expect(lineage.descendants.has('rlhf')).toBe(true);
+    expect(lineage.related.has('transformer')).toBe(true);
+    expect(lineage.related.has('attention')).toBe(true);
+    expect(lineage.related.has('rlhf')).toBe(true);
   });
 
   it('类别计数总和等于节点总数', () => {
