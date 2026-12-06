@@ -11,6 +11,8 @@ import {
 } from '../lib/starmap';
 import { zhihuSearchUrl } from '../lib/zhihu';
 import NotFound from '../components/NotFound';
+import AuthControl from '../components/AuthControl';
+import FavoritesMenu from '../components/FavoritesMenu';
 
 const RESOURCE_LABEL: Record<ResourceType, string> = {
   article: '文章',
@@ -82,12 +84,16 @@ export default function NodeDetailPage() {
             <span aria-hidden="true">←</span>
             返回星图
           </Link>
-          <Link
-            to={`/tree/${goal.id}?focus=${node.id}`}
-            className="btn h-8 px-3 text-[12px]"
-          >
-            在星图中定位
-          </Link>
+          <div className="flex items-center gap-2">
+            <FavoritesMenu />
+            <AuthControl compact />
+            <Link
+              to={`/tree/${goal.id}?focus=${node.id}`}
+              className="btn h-8 px-3 text-[12px]"
+            >
+              在星图中定位
+            </Link>
+          </div>
         </div>
       </div>
 

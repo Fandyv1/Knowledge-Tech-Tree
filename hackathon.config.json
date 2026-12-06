@@ -1,0 +1,8 @@
+{
+  "projectName": "knowledge-tech-tree",
+  "appId": "",
+  "port": 4173,
+  "oauth": {
+    "redirectUri": null
+  }
+}

@@ -41,6 +41,7 @@ export interface RadialMeta {
 }
 
 export interface KnowledgeNodeData extends Record<string, unknown> {
+  goalId: string;
   node: KnowledgeNode;
   category: Category;
   depth: number;
@@ -385,6 +386,7 @@ function computeLayout(goal: LearningGoal): LayoutResult {
         y: placement.cy - STAR_CY,
       },
       data: {
+        goalId: goal.id,
         node,
         category,
         depth: index.depth.get(node.id) ?? 0,

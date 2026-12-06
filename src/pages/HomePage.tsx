@@ -8,6 +8,8 @@ import SearchBox from '../components/SearchBox';
 import AnalysisProgress from '../components/AnalysisProgress';
 import NoMatchHint from '../components/NoMatchHint';
 import BrandMark from '../components/BrandMark';
+import AuthControl from '../components/AuthControl';
+import FavoritesMenu from '../components/FavoritesMenu';
 
 const DISCLAIMER = '分析基于本地预设知识库，未调用大模型';
 
@@ -62,7 +64,11 @@ export default function HomePage() {
             <p className="micro mt-1 text-[9px]">KNOWLEDGE ATLAS</p>
           </div>
         </div>
-        <p className="micro hidden sm:block">LOCAL ARCHIVE · VOL. 01</p>
+        <div className="flex items-center gap-3">
+          <p className="micro hidden md:block">LOCAL ARCHIVE · VOL. 01</p>
+          <FavoritesMenu />
+          <AuthControl />
+        </div>
       </header>
 
       <div className="relative z-10 flex flex-1 items-center justify-center px-5 py-12">

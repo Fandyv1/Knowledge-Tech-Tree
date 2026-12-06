@@ -14,7 +14,7 @@ Help people who want to learn knowledge better understand what they should study
 
 内置三张星图：**AI 大模型**、**Python 数据分析**、**考研数学**，各 24 个知识点。
 
-> **演示版本说明**：所谓「分析」是**纯前端本地模拟** —— 对输入做归一化与关键词打分匹配，命中内置知识库后播放一段分步骤进度动画，文案中的数字由数据实时计算。**全程不调用任何大模型或后端 API。**
+> **演示版本说明**：所谓「分析」是**纯前端本地模拟** —— 对输入做归一化与关键词打分匹配，命中内置知识库后播放一段分步骤进度动画，文案中的数字由数据实时计算。**分析链路不调用任何大模型或后端 API。** 知乎登录是独立可选模块（`server.mjs` + `server/auth.mjs`），见 [知乎登录接入说明](docs/知乎登录接入说明.md)。
 
 ---
 
@@ -48,8 +48,9 @@ npm test          # 运行单元测试（Vitest）
 | 样式 | Tailwind CSS 3.4 + 少量原生 CSS（承载动画与类别动态配色） |
 | 数据 | `src/data/goals/*.json`，构建期 import，无后端请求 |
 | 测试 | Vitest |
+| 登录（可选） | 独立 Node 服务 + 知乎 OAuth | `server.mjs` 托管 `dist/`；`app_key` 只在服务端，token 只存进程内存 |
 
-数据全部静态内置，无后端、无数据库、无 LLM 调用。
+数据全部静态内置，无数据库、无 LLM 调用；登录模块不参与分析链路。
 
 ---
 
@@ -289,6 +290,17 @@ UI 组件层完全不需要改动。
 
 ## 静态部署
 
+纯静态托管（Vercel / Netlify / Nginx）仍然可用，但 `/api/auth/*` 不存在，右上角会显示「登录未连接」。
+
+要启用知乎登录，用 Node 服务托管同一份 `dist/`：
+
+```bash
+npm run build
+npm start        # 默认 http://127.0.0.1:4173，PORT 环境变量可覆盖
+```
+
+服务端同时提供静态资源、SPA history fallback 与 OAuth 接口，部署细节见 [知乎登录接入说明](docs/知乎登录接入说明.md)。
+
 本项目使用 `BrowserRouter`，深层路由（如 `/tree/ai-llm/node/rag`）在静态托管上刷新会 404，**必须配置 history fallback**，把所有未匹配请求重写到 `index.html`。
 
 仓库已包含两份现成配置：
@@ -325,6 +337,11 @@ npm run build && cp dist/index.html dist/404.html
 ## 项目结构
 
 ```
+server.mjs                        静态托管 + 知乎 OAuth 路由（可选）
+server/
+├── auth.mjs                      OAuth / token / profile / 过期
+└── auth.test.mjs                 登录流程测试
+
 src/
 ├── types.ts                      数据契约
 ├── data/
@@ -343,15 +360,19 @@ src/
 │   ├── starmap.ts                星等映射（主星/中继星/末端星）+ 图例文案
 │   ├── validate.ts               唯一性 / 引用完整性 / 环检测
 │   ├── zhihu.ts                  知乎搜索 URL
+│   ├── auth.ts                   登录态接口
 │   ├── matchGoal.test.ts         打分规则测试
 │   ├── search.test.ts            目标/知识点匹配与前置子图测试
 │   ├── searchPlaceholder.test.ts 随机占位池测试
 │   └── graph.test.ts             图算法与数据校验测试
 ├── hooks/
 │   ├── useAnalysisMachine.ts     首页状态机
-│   └── useReducedMotion.ts       动画降级
+│   ├── useReducedMotion.ts       动画降级
+│   └── useAuth.ts                知乎登录态
 ├── components/
 │   ├── SearchBox.tsx             输入 + 随机知识点占位 + 抖动
+│   ├── AuthControl.tsx           登录 / 头像菜单
+│   ├── AuthToast.tsx             登录结果提示
 │   ├── AnalysisProgress.tsx      5 步进度 + 进度条 + 跳过
 │   ├── NoMatchHint.tsx           未命中引导卡片
 │   ├── TechTree.tsx              ReactFlow 容器 + 交互编排 + HUD

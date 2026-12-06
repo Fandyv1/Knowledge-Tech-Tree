@@ -471,6 +471,56 @@ body::after {
   transition: color 200ms var(--ease-out);
 }
 
+/* 收藏星标：节点右上角，缩小到远景时仍保留可点面积 */
+.favorite-star {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(239, 234, 222, 0.18);
+  border-radius: 9999px;
+  background: rgba(4, 5, 10, 0.78);
+  color: rgba(239, 234, 222, 0.46);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.star-node:hover .favorite-star,
+.favorite-star:focus-visible {
+  opacity: 1;
+}
+
+.favorite-star:hover {
+  color: #efdcb4;
+  border-color: rgba(201, 169, 106, 0.6);
+  background: rgba(4, 5, 10, 0.94);
+}
+
+.favorite-star[data-active='true'] {
+  color: #c9a96a;
+  border-color: rgba(201, 169, 106, 0.6);
+  opacity: 1;
+}
+
+.favorite-star[data-active='true']:hover {
+  color: #efdcb4;
+}
+
+@media (hover: none) {
+  .favorite-star {
+    opacity: 0.8;
+  }
+}
+
 .star-node__ring {
   position: absolute;
   top: 0;

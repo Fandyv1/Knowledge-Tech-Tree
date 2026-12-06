@@ -89,6 +89,7 @@ function TechTreeInner({
   const [selectedId, setSelectedId] = useState<string | null>(focusNodeId);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
   const [container, setContainer] = useState({ width: 0, height: 0 });
+  const appliedFocusRef = useRef<string | null>(focusNodeId);
 
   /**
    * 全景取景：显式把「节点矩形 + 下方标签溢出 + 外圈轨道」纳入包围盒，
@@ -258,6 +259,8 @@ function TechTreeInner({
   // 键盘可达：focus 立即显示卡片，Enter / Space 进详情
   const onKeyDownCapture = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      // 星标按钮自己处理 Enter / Space，不能触发节点跳转
+      if ((event.target as HTMLElement)?.closest('.favorite-star')) return;
       if (event.key === 'Escape') {
         clearTimers();
         setHoverNodeId(null);
@@ -278,6 +281,7 @@ function TechTreeInner({
 
   const onFocusCapture = useCallback(
     (event: React.FocusEvent<HTMLDivElement>) => {
+      if ((event.target as HTMLElement)?.closest('.favorite-star')) return;
       const element = (event.target as HTMLElement)?.closest('.react-flow__node');
       const nodeId = element?.getAttribute('data-id');
       if (!nodeId) return;
@@ -378,6 +382,23 @@ function TechTreeInner({
       initialisedRef.current = false;
     };
   }, [flow, focusNodeId, goal.id, nodes, narrow, playEntrance, fitAll]);
+
+  // 收藏列表跳转：同页 focus 变化时重新取景（首次挂载由上面的初始化逻辑处理）
+  useEffect(() => {
+    if (!focusNodeId || appliedFocusRef.current === focusNodeId) return;
+    appliedFocusRef.current = focusNodeId;
+    const target = nodes.find((node) => node.id === focusNodeId);
+    if (!target) return;
+    setSelectedId(focusNodeId);
+    const raf = window.requestAnimationFrame(() => {
+      flow.setCenter(
+        target.position.x + NODE_WIDTH / 2,
+        target.position.y + NODE_HEIGHT / 2,
+        { zoom: 1.1, duration: 420 },
+      );
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [flow, focusNodeId, nodes]);
 
   const persistViewport = useCallback(() => {
     const viewport = flow.getViewport();

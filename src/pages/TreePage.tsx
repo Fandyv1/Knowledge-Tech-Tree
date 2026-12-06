@@ -6,6 +6,8 @@ import { buildLineageGoal } from '../lib/search';
 import TechTree, { type TechTreeHandle } from '../components/TechTree';
 import CategoryLegend from '../components/CategoryLegend';
 import NotFound from '../components/NotFound';
+import AuthControl from '../components/AuthControl';
+import FavoritesMenu from '../components/FavoritesMenu';
 
 export default function TreePage() {
   const { goalId } = useParams<{ goalId: string }>();
@@ -155,6 +157,8 @@ export default function TreePage() {
             <Link to="/" className="btn">
               重新搜索
             </Link>
+            <FavoritesMenu />
+            <AuthControl compact />
           </div>
         </div>
 

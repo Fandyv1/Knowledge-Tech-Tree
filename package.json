@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "start": "node server.mjs",
+    "serve": "npm run build && node server.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

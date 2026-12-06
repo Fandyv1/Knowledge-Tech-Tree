@@ -3,6 +3,7 @@ import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { FlowNode } from '../lib/layout';
 import { STAR_LATIN } from '../lib/starmap';
 import { useHighlight } from './HighlightContext';
+import FavoriteButton from './FavoriteButton';
 
 /** 四芒星：尖点在外、弧边内凹，参考星图中的高亮恒星 */
 const SPARK =
@@ -50,7 +51,7 @@ function StarGlyph({ radius, color }: { radius: number; color: string }) {
  */
 function KnowledgeNodeCard({ id, data }: NodeProps<FlowNode>) {
   const { activeId, upstream, downstream, selectedId } = useHighlight();
-  const { node, category, depth, starClass, radius } = data;
+  const { node, category, depth, starClass, radius, goalId } = data;
 
   const relation =
     activeId === id
@@ -76,6 +77,8 @@ function KnowledgeNodeCard({ id, data }: NodeProps<FlowNode>) {
       }
     >
       <Handle type="target" position={Position.Top} isConnectable={false} />
+
+      <FavoriteButton goalId={goalId} nodeId={node.id} title={node.title} />
 
       <div className="star-node__orb">
         <svg
