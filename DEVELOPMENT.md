@@ -293,7 +293,7 @@ UI 组件层完全不需要改动。
 
 Vercel 已通过 `api/` 目录提供 Functions：`/api/auth/*`、`/api/custom-nodes`。`vercel.json` 用 `routes` 先映射 `/auth/*`，再用 `filesystem` 提供静态资源，最后回退 `index.html`。
 
-自定义节点写入 `data/custom-nodes.json`。Vercel Functions 的文件系统只读（除 `/tmp`），线上持久化需要接 Vercel Blob：Storage → Blob → 连接项目，自动注入 `BLOB_READ_WRITE_TOKEN`；API 会把同一个 `custom-nodes.json` 文档写进 Blob。未配置 Blob 时回退到文件写入，Vercel 上返回 `READ_ONLY_STORAGE`；本地 Node 服务可直接落盘：
+自定义节点写入 `data/custom-nodes.json`。Vercel Functions 的文件系统只读（除 `/tmp`），线上持久化需要接 Vercel Blob：Storage → Blob → 连接项目，OIDC 会注入 `BLOB_STORE_ID` / `VERCEL_OIDC_TOKEN`；API 会把同一个 `custom-nodes.json` 文档写进 Blob。未配置 Blob 时回退到文件写入，Vercel 上返回 `READ_ONLY_STORAGE`；本地 Node 服务可直接落盘：
 
 ```bash
 npm run build
