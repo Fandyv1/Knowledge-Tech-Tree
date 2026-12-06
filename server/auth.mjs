@@ -27,6 +27,7 @@ export function createSession() {
     token: null,
     expiresAt: null,
     profile: null,
+    profileTriedAt: null,
     state: null,
     stateVerified: null,
     next: '/',
@@ -102,9 +103,15 @@ function pickHttpsUrl(...values) {
 export function profileFromPayload(payload) {
   const candidates = [
     payload?.data?.user,
+    payload?.data?.user_info,
+    payload?.data?.profile,
+    payload?.data?.me,
     payload?.data,
     payload?.user,
+    payload?.me,
     payload?.Data?.User,
+    payload?.Data?.UserInfo,
+    payload?.Data?.Profile,
     payload?.Data,
     payload,
   ];
@@ -117,27 +124,47 @@ export function profileFromPayload(payload) {
     source.avatar_url ||
     source.avatarUrl ||
     source.AvatarUrl ||
+    source.AvatarURL ||
+    source.avatar_large ||
+    source.avatarLarge ||
     (typeof source.avatar === 'string' ? source.avatar : source.avatar?.url) ||
+    (typeof source.Avatar === 'string' ? source.Avatar : source.Avatar?.url) ||
     null;
 
   const profile = {
     name: pickString(
       source.name,
+      source.Name,
       source.fullname,
       source.fullName,
       source.Fullname,
       source.nickname,
       source.Nickname,
+      source.nick_name,
+      source.NickName,
       source.user_name,
+      source.UserName,
+      source.display_name,
+      source.DisplayName,
     ),
     avatarUrl: pickHttpsUrl(avatar),
-    headline: pickString(source.headline, source.Headline, source.description, source.Description),
+    headline: pickString(
+      source.headline,
+      source.Headline,
+      source.description,
+      source.Description,
+      source.bio,
+      source.Bio,
+    ),
     url: pickHttpsUrl(
       source.url,
       source.Url,
+      source.URL,
       source.profile_url,
+      source.profileUrl,
       source.ProfileUrl,
       source.web_url,
+      source.WebUrl,
     ),
   };
 
@@ -310,6 +337,14 @@ export function createAuth({
     }
   }
 
+  async function refreshProfile(session) {
+    if (!session.token) return null;
+    if (session.profile) return session.profile;
+    session.profileTriedAt = now();
+    session.profile = await fetchProfile(session.token);
+    return session.profile;
+  }
+
   async function callback(session, request, url) {
     const { code, state, error } = parseCallback(url.searchParams);
     if (error) throw new AuthError('AUTHORIZATION_DENIED', '用户取消或拒绝了授权');
@@ -355,6 +390,7 @@ export function createAuth({
     status,
     start,
     callback,
+    refreshProfile,
     record,
     logout,
     _hasAccessSecret: Boolean(accessSecret),

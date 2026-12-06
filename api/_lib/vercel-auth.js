@@ -82,6 +82,8 @@ export function readSession(request) {
   session.token = data.token;
   session.expiresAt = typeof data.expiresAt === 'number' ? data.expiresAt : null;
   session.profile = data.profile && typeof data.profile === 'object' ? data.profile : null;
+  session.profileTriedAt =
+    typeof data.profileTriedAt === 'number' ? data.profileTriedAt : null;
   session.stateVerified = data.stateVerified ?? null;
   return session;
 }
@@ -91,6 +93,7 @@ export function sessionCookie(session, request) {
     token: session.token,
     expiresAt: session.expiresAt,
     profile: session.profile,
+    profileTriedAt: session.profileTriedAt,
     stateVerified: session.stateVerified,
   });
   return serializeCookie(SESSION_COOKIE, value, {

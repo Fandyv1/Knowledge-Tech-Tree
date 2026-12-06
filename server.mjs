@@ -247,6 +247,14 @@ const server = http.createServer(async (request, response) => {
 
     if (pathname === '/api/auth/status' && request.method === 'GET') {
       const session = sessionFor(request, response);
+      if (
+        session.token &&
+        !session.profile &&
+        auth._hasAccessSecret &&
+        (!session.profileTriedAt || Date.now() - session.profileTriedAt > 10 * 60 * 1000)
+      ) {
+        await auth.refreshProfile(session);
+      }
       return json(response, 200, { ok: true, ...auth.status(session, request) });
     }
 

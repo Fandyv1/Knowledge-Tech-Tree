@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { loginHref } from '../lib/auth';
 import { useAuth } from '../hooks/useAuth';
@@ -9,25 +10,56 @@ interface AuthControlProps {
   compact?: boolean;
 }
 
+interface MenuPosition {
+  top: number;
+  right: number;
+}
+
 export default function AuthControl({ compact = false }: AuthControlProps) {
   const { status, offline, signOut } = useAuth();
   const { count } = useFavorites();
   const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setMenuPosition(null);
+      return;
+    }
+
+    const updatePosition = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const menuHeight = 260;
+      setMenuPosition({
+        top: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - menuHeight)),
+        right: Math.max(8, window.innerWidth - rect.right),
+      });
+    };
+
+    updatePosition();
+
     const handlePointer = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const closeOnScroll = () => setOpen(false);
+
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', closeOnScroll, true);
     document.addEventListener('mousedown', handlePointer);
     document.addEventListener('keydown', handleKey);
+
     return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', closeOnScroll, true);
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey);
     };
@@ -89,9 +121,78 @@ export default function AuthControl({ compact = false }: AuthControlProps) {
   const name = profile?.name || '知乎用户';
   const initial = name.slice(0, 1).toUpperCase();
 
+  const menu =
+    open && menuPosition
+      ? createPortal(
+          <div
+            ref={menuRef}
+            className="w-56 border border-white/15 bg-ink-900 p-3 shadow-2xl"
+            style={{
+              position: 'fixed',
+              top: menuPosition.top,
+              right: menuPosition.right,
+              zIndex: 1000,
+            }}
+            role="menu"
+            aria-label="知乎账号菜单"
+          >
+            <p className="micro">ZHIHU CONNECTED</p>
+            <p className="mt-1 truncate font-serif text-[13px] text-paper-100">{name}</p>
+            {profile?.headline && (
+              <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-paper-400">
+                {profile.headline}
+              </p>
+            )}
+            {!status.profileAvailable && (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-paper-500">
+                未配置 Access Secret，只显示登录状态
+              </p>
+            )}
+
+            <div className="mt-2.5 flex flex-col gap-1 border-t border-white/10 pt-2">
+              <Link
+                to="/me"
+                className="btn-link justify-between px-1 py-1 text-[12px]"
+                onClick={() => setOpen(false)}
+                role="menuitem"
+              >
+                <span>用户中心</span>
+                <span className="mono text-[10px] tracking-[0.12em] text-paper-500">
+                  {count} 收藏
+                </span>
+              </Link>
+              {profile?.url && (
+                <a
+                  href={profile.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-link px-1 py-1 text-[12px]"
+                  role="menuitem"
+                >
+                  打开知乎主页 ↗
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn-link px-1 py-1 text-left text-[12px]"
+                onClick={() => {
+                  setOpen(false);
+                  void signOut();
+                }}
+                role="menuitem"
+              >
+                退出登录
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className="relative" ref={rootRef}>
       <button
+        ref={buttonRef}
         type="button"
         className="flex h-8 items-center gap-2 border border-white/15 bg-white/[0.03] px-1.5 pr-2 text-paper-200 transition-colors hover:border-gold-400/45"
         aria-haspopup="menu"
@@ -124,61 +225,7 @@ export default function AuthControl({ compact = false }: AuthControlProps) {
         </span>
       </button>
 
-      {open && (
-        <div
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 border border-white/15 bg-ink-900/98 p-3 shadow-2xl backdrop-blur-md"
-          role="menu"
-        >
-          <p className="micro">ZHIHU CONNECTED</p>
-          <p className="mt-1 truncate font-serif text-[13px] text-paper-100">{name}</p>
-          {profile?.headline && (
-            <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-paper-400">
-              {profile.headline}
-            </p>
-          )}
-          {!status.profileAvailable && (
-            <p className="mt-1.5 text-[11px] leading-relaxed text-paper-500">
-              未配置 Access Secret，只显示登录状态
-            </p>
-          )}
-
-          <div className="mt-2.5 flex flex-col gap-1 border-t border-white/10 pt-2">
-            <Link
-              to="/me"
-              className="btn-link justify-between px-1 py-1 text-[12px]"
-              onClick={() => setOpen(false)}
-              role="menuitem"
-            >
-              <span>用户中心</span>
-              <span className="mono text-[10px] tracking-[0.12em] text-paper-500">
-                {count} 收藏
-              </span>
-            </Link>
-            {profile?.url && (
-              <a
-                href={profile.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-link px-1 py-1 text-[12px]"
-                role="menuitem"
-              >
-                打开知乎主页 ↗
-              </a>
-            )}
-            <button
-              type="button"
-              className="btn-link px-1 py-1 text-left text-[12px]"
-              onClick={() => {
-                setOpen(false);
-                void signOut();
-              }}
-              role="menuitem"
-            >
-              退出登录
-            </button>
-          </div>
-        </div>
-      )}
+      {menu}
     </div>
   );
 }

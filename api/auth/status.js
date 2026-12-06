@@ -6,10 +6,11 @@ import {
   isHttps,
   json,
   readSession,
+  sessionCookie,
   statusPayload,
 } from '../_lib/vercel-auth.js';
 
-export default function handler(request, response) {
+export default async function handler(request, response) {
   if (request.method !== 'GET') {
     return json(response, 405, {
       ok: false,
@@ -25,6 +26,20 @@ export default function handler(request, response) {
   const headers = {};
   if (stored && session.expiresAt && session.expiresAt <= Date.now()) {
     headers['Set-Cookie'] = clearCookie(SESSION_COOKIE, isHttps(request));
+  } else if (
+    stored?.token &&
+    !session.profile &&
+    auth._hasAccessSecret &&
+    (!session.expiresAt || session.expiresAt > Date.now()) &&
+    (!session.profileTriedAt || Date.now() - session.profileTriedAt > 10 * 60 * 1000)
+  ) {
+    // 兼容登录时 Access Secret 尚未配置 / 资料接口瞬时失败的旧会话。
+    const profile = await auth.refreshProfile(session);
+    headers['Set-Cookie'] = sessionCookie(session, request);
+    if (profile) {
+      payload.profile = profile;
+      payload.profileAvailable = true;
+    }
   }
   json(response, 200, payload, headers);
 }
