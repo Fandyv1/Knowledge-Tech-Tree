@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { loginHref } from '../lib/auth';
 import { useAuth } from '../hooks/useAuth';
+import { useFavorites } from './FavoritesProvider';
 
 interface AuthControlProps {
   /** 紧凑模式：用于星图页与详情页的顶栏。 */
@@ -9,6 +11,7 @@ interface AuthControlProps {
 
 export default function AuthControl({ compact = false }: AuthControlProps) {
   const { status, offline, signOut } = useAuth();
+  const { count } = useFavorites();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -140,6 +143,17 @@ export default function AuthControl({ compact = false }: AuthControlProps) {
           )}
 
           <div className="mt-2.5 flex flex-col gap-1 border-t border-white/10 pt-2">
+            <Link
+              to="/me"
+              className="btn-link justify-between px-1 py-1 text-[12px]"
+              onClick={() => setOpen(false)}
+              role="menuitem"
+            >
+              <span>用户中心</span>
+              <span className="mono text-[10px] tracking-[0.12em] text-paper-500">
+                {count} 收藏
+              </span>
+            </Link>
             {profile?.url && (
               <a
                 href={profile.url}

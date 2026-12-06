@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
-import { goals } from '../data/goals';
+import type { LearningGoal } from '../types';
 import { buildSearchTarget, matchSearch, type SearchTarget } from '../lib/search';
 import {
   ANALYSIS_STEP_COUNT,
@@ -23,7 +23,7 @@ export type HomeState =
 
 type HomeAction =
   | { type: 'CHANGE'; value: string }
-  | { type: 'SUBMIT'; value?: string; durations: number[] }
+  | { type: 'SUBMIT'; value?: string; durations: number[]; goals: LearningGoal[] }
   | { type: 'TICK' }
   | { type: 'SKIP' };
 
@@ -47,7 +47,7 @@ function reducer(state: HomeState, action: HomeAction): HomeState {
         return { phase: 'idle', query: raw, shakeToken: shakeTokenOf(state) + 1 };
       }
 
-      const match = matchSearch(trimmed, goals);
+      const match = matchSearch(trimmed, action.goals);
       if (!match) {
         return { phase: 'noMatch', query: raw, attempted: trimmed };
       }
@@ -92,6 +92,7 @@ export interface HomeMachine {
  */
 export function useAnalysisMachine(
   onFinish: (target: SearchTarget) => void,
+  goals: LearningGoal[],
 ): HomeMachine {
   const reducedMotion = useReducedMotion();
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -102,9 +103,14 @@ export function useAnalysisMachine(
 
   const onSubmit = useCallback(
     (value?: string) => {
-      dispatch({ type: 'SUBMIT', value, durations: buildStepDurations(reducedMotion) });
+      dispatch({
+        type: 'SUBMIT',
+        value,
+        durations: buildStepDurations(reducedMotion),
+        goals,
+      });
     },
-    [reducedMotion],
+    [reducedMotion, goals],
   );
 
   const onSkip = useCallback(() => dispatch({ type: 'SKIP' }), []);

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Category, KnowledgeNode, ResourceType } from '../types';
-import { findGoalById, findNodeById } from '../data/goals';
+import { useGoals } from '../components/GoalsProvider';
 import { buildGraphIndex, getNextSuggestion } from '../lib/graph';
 import {
   STAR_DESC,
@@ -12,7 +12,7 @@ import {
 import { zhihuSearchUrl } from '../lib/zhihu';
 import NotFound from '../components/NotFound';
 import AuthControl from '../components/AuthControl';
-import FavoritesMenu from '../components/FavoritesMenu';
+import FavoriteButton from '../components/FavoriteButton';
 
 const RESOURCE_LABEL: Record<ResourceType, string> = {
   article: '文章',
@@ -34,10 +34,14 @@ const RESOURCE_STYLE: Record<ResourceType, string> = {
 
 export default function NodeDetailPage() {
   const { goalId, nodeId } = useParams<{ goalId: string; nodeId: string }>();
+  const { goals } = useGoals();
 
-  const goal = useMemo(() => findGoalById(goalId), [goalId]);
+  const goal = useMemo(
+    () => goals.find((candidate) => candidate.id === goalId) ?? null,
+    [goals, goalId],
+  );
   const node = useMemo(
-    () => (goal ? findNodeById(goal, nodeId) : null),
+    () => (goal ? goal.nodes.find((candidate) => candidate.id === nodeId) ?? null : null),
     [goal, nodeId],
   );
   const index = useMemo(() => (goal ? buildGraphIndex(goal) : null), [goal]);
@@ -85,7 +89,6 @@ export default function NodeDetailPage() {
             返回星图
           </Link>
           <div className="flex items-center gap-2">
-            <FavoritesMenu />
             <AuthControl compact />
             <Link
               to={`/tree/${goal.id}?focus=${node.id}`}
@@ -111,9 +114,17 @@ export default function NodeDetailPage() {
             </span>
           </div>
 
-          <h1 className="display mt-4 text-[30px] leading-[1.2] sm:text-[36px]">
-            {node.title}
-          </h1>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <h1 className="display min-w-0 text-[30px] leading-[1.2] sm:text-[36px]">
+              {node.title}
+            </h1>
+            <FavoriteButton
+              variant="inline"
+              goalId={goal.id}
+              nodeId={node.id}
+              title={node.title}
+            />
+          </div>
 
           <p className="mt-3 max-w-prose72 font-serif text-[14.5px] leading-[1.9] tracking-[0.02em] text-paper-300">
             {node.summary}

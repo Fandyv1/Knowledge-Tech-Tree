@@ -75,11 +75,13 @@ export interface LayoutResult {
 const cache = new Map<string, LayoutResult>();
 
 export function getLayout(goal: LearningGoal): LayoutResult {
-  const cached = cache.get(goal.id);
+  // 自定义节点会在运行时追加；把节点数纳入 key，避免命中旧布局。
+  const key = `${goal.id}:${goal.nodes.length}`;
+  const cached = cache.get(key);
   if (cached) return cached;
 
   const result = computeLayout(goal);
-  cache.set(goal.id, result);
+  cache.set(key, result);
   return result;
 }
 

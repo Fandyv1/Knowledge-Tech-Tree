@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/custom-nodes.js": {
+      "includeFiles": "data/**"
+    }
+  },
   "routes": [
     { "src": "/auth/login", "dest": "/api/auth/login" },
     { "src": "/auth/callback", "dest": "/api/auth/callback" },

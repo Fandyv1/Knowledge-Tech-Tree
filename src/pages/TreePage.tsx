@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { findGoalById } from '../data/goals';
+import { useGoals } from '../components/GoalsProvider';
 import { countByCategory } from '../lib/graph';
 import { buildLineageGoal } from '../lib/search';
 import TechTree, { type TechTreeHandle } from '../components/TechTree';
 import CategoryLegend from '../components/CategoryLegend';
 import NotFound from '../components/NotFound';
 import AuthControl from '../components/AuthControl';
-import FavoritesMenu from '../components/FavoritesMenu';
 
 export default function TreePage() {
   const { goalId } = useParams<{ goalId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { goals } = useGoals();
 
-  const baseGoal = useMemo(() => findGoalById(goalId), [goalId]);
+  const baseGoal = useMemo(
+    () => goals.find((goal) => goal.id === goalId) ?? null,
+    [goals, goalId],
+  );
   const focusNodeId = searchParams.get('focus');
   const isLineageScope = searchParams.get('scope') === 'lineage';
 
@@ -157,7 +160,6 @@ export default function TreePage() {
             <Link to="/" className="btn">
               重新搜索
             </Link>
-            <FavoritesMenu />
             <AuthControl compact />
           </div>
         </div>

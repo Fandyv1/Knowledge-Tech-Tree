@@ -46,7 +46,7 @@ npm test          # 运行单元测试（Vitest）
 | 图可视化 | @xyflow/react（React Flow v13） |
 | 排布 | 自研「类别扇形 × 同心轨道」径向布局（思路参考 [math-tree](https://github.com/wizarot/math-tree)） |
 | 样式 | Tailwind CSS 3.4 + 少量原生 CSS（承载动画与类别动态配色） |
-| 数据 | `src/data/goals/*.json`，构建期 import，无后端请求 |
+| 数据 | `src/data/goals/*.json` 构建期 import；自定义节点运行时从 `/api/custom-nodes` 合并 |
 | 测试 | Vitest |
 | 登录（可选） | Node 服务 / Vercel Functions + 知乎 OAuth | `server.mjs` 或 `api/auth/*`；`app_key` 只在服务端，token 存内存或加密 Cookie |
 
@@ -59,6 +59,7 @@ npm test          # 运行单元测试（Vitest）
 | 路径 | 页面 | 说明 |
 | --- | --- | --- |
 | `/` | 首页 | 搜索态 + 分析态同页切换，不改变路由 |
+| `/me` | 用户中心 | 登录后查看头像/昵称、收藏、新增自定义节点 |
 | `/tree/:goalId` | 科技树 | `?focus=nodeId` 定位；`?scope=lineage&focus=nodeId` 展示该知识点的前置子图 |
 | `/tree/:goalId/node/:nodeId` | 知识点详情 | 概述、用途、素材、知乎讨论四块 |
 | `*` | 404 | 友好提示 + 返回首页，不白屏 |
@@ -288,16 +289,18 @@ UI 组件层完全不需要改动。
 
 ---
 
-## 静态部署
+## 部署
 
-纯静态托管（Vercel / Netlify / Nginx）仍然可用，但 `/api/auth/*` 不存在，右上角会显示「登录未连接」。
+Vercel 已通过 `api/` 目录提供 Functions：`/api/auth/*`、`/api/custom-nodes`。`vercel.json` 用 `routes` 先映射 `/auth/*`，再用 `filesystem` 提供静态资源，最后回退 `index.html`。
 
-要启用知乎登录，用 Node 服务托管同一份 `dist/`：
+自定义节点写入 `data/custom-nodes.json`。Vercel Functions 的文件系统只读（除 `/tmp`），所以线上新增会返回 `READ_ONLY_STORAGE`；需要持久化时，用 Node 服务托管同一份 `dist/`：
 
 ```bash
 npm run build
 npm start        # 默认 http://127.0.0.1:4173，PORT 环境变量可覆盖
 ```
+
+本地 Node 服务会把自定义节点写入 `data/custom-nodes.json`；`KTT_CUSTOM_NODES_FILE` 可覆盖路径，便于测试。
 
 服务端同时提供静态资源、SPA history fallback 与 OAuth 接口，部署细节见 [知乎登录接入说明](docs/知乎登录接入说明.md)。
 
@@ -337,10 +340,18 @@ npm run build && cp dist/index.html dist/404.html
 ## 项目结构
 
 ```
-server.mjs                        静态托管 + 知乎 OAuth 路由（可选）
+server.mjs                        静态托管 + 知乎 OAuth + 自定义节点路由
 server/
 ├── auth.mjs                      OAuth / token / profile / 过期
+├── custom-nodes.mjs              自定义节点校验与 JSON 落盘
 └── auth.test.mjs                 登录流程测试
+
+api/
+├── auth/                         Vercel Functions 登录闭环
+├── custom-nodes.js               自定义节点 GET/POST
+└── _lib/                         加密 Cookie 会话
+
+data/custom-nodes.json            自定义节点 JSON 存储
 
 src/
 ├── types.ts                      数据契约
@@ -361,6 +372,8 @@ src/
 │   ├── validate.ts               唯一性 / 引用完整性 / 环检测
 │   ├── zhihu.ts                  知乎搜索 URL
 │   ├── auth.ts                   登录态接口
+│   ├── customNodes.ts            自定义节点合并 / 最近列表
+│   ├── customNodes.test.ts       合并与排序测试
 │   ├── matchGoal.test.ts         打分规则测试
 │   ├── search.test.ts            目标/知识点匹配与前置子图测试
 │   ├── searchPlaceholder.test.ts 随机占位池测试
@@ -371,8 +384,10 @@ src/
 │   └── useAuth.ts                知乎登录态
 ├── components/
 │   ├── SearchBox.tsx             输入 + 随机知识点占位 + 抖动
-│   ├── AuthControl.tsx           登录 / 头像菜单
+│   ├── AuthControl.tsx           登录 / 头像菜单 / 用户中心入口
 │   ├── AuthToast.tsx             登录结果提示
+│   ├── GoalsProvider.tsx         内置星图 + 自定义节点合并
+│   ├── FavoriteButton.tsx        星标 / 详情页标题收藏
 │   ├── AnalysisProgress.tsx      5 步进度 + 进度条 + 跳过
 │   ├── NoMatchHint.tsx           未命中引导卡片
 │   ├── TechTree.tsx              ReactFlow 容器 + 交互编排 + HUD
@@ -386,7 +401,8 @@ src/
 └── pages/
     ├── HomePage.tsx              搜索态 + 分析态
     ├── TreePage.tsx
-    └── NodeDetailPage.tsx
+    ├── NodeDetailPage.tsx
+    └── UserCenterPage.tsx        头像/昵称、收藏、新增节点
 ```
 
 ---
