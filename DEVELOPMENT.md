@@ -48,7 +48,7 @@ npm test          # 运行单元测试（Vitest）
 | 样式 | Tailwind CSS 3.4 + 少量原生 CSS（承载动画与类别动态配色） |
 | 数据 | `src/data/goals/*.json`，构建期 import，无后端请求 |
 | 测试 | Vitest |
-| 登录（可选） | 独立 Node 服务 + 知乎 OAuth | `server.mjs` 托管 `dist/`；`app_key` 只在服务端，token 只存进程内存 |
+| 登录（可选） | Node 服务 / Vercel Functions + 知乎 OAuth | `server.mjs` 或 `api/auth/*`；`app_key` 只在服务端，token 存内存或加密 Cookie |
 
 数据全部静态内置，无数据库、无 LLM 调用；登录模块不参与分析链路。
 
