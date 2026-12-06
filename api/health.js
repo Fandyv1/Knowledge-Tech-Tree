@@ -12,5 +12,6 @@ export default function handler(request, response) {
     ok: true,
     project: 'knowledge-tech-tree',
     oauthConfigured: auth.configured(request),
+    customNodesStorage: process.env.BLOB_READ_WRITE_TOKEN ? 'blob' : 'file',
   });
 }

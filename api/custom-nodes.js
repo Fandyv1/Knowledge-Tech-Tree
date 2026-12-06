@@ -34,8 +34,9 @@ async function readJsonBody(request) {
 export default async function handler(request, response) {
   try {
     if (request.method === 'GET') {
-      const nodes = blobConfigured() ? await listBlobNodes() : listCustomNodes();
-      return json(response, 200, { ok: true, nodes });
+      const blob = blobConfigured();
+      const nodes = blob ? await listBlobNodes() : listCustomNodes();
+      return json(response, 200, { ok: true, nodes, storage: blob ? 'blob' : 'file' });
     }
 
     if (request.method === 'POST') {
