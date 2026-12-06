@@ -22,6 +22,10 @@ export default async function handler(request, response) {
   const stored = readSession(request);
   const session = stored ?? createSession();
   const payload = statusPayload(auth, session, request);
+  const forceProfileRefresh =
+    new URL(request.url || '/', 'https://placeholder.local').searchParams.get(
+      'refreshProfile',
+    ) === '1';
 
   const headers = {};
   if (stored && session.expiresAt && session.expiresAt <= Date.now()) {
@@ -31,7 +35,9 @@ export default async function handler(request, response) {
     !session.profile &&
     auth._hasAccessSecret &&
     (!session.expiresAt || session.expiresAt > Date.now()) &&
-    (!session.profileTriedAt || Date.now() - session.profileTriedAt > 10 * 60 * 1000)
+    (forceProfileRefresh ||
+      !session.profileTriedAt ||
+      Date.now() - session.profileTriedAt > 10 * 60 * 1000)
   ) {
     // 兼容登录时 Access Secret 尚未配置 / 资料接口瞬时失败的旧会话。
     const profile = await auth.refreshProfile(session);
