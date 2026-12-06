@@ -14,6 +14,9 @@ async function readJsonBody(request) {
   if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
     return request.body;
   }
+  if (Buffer.isBuffer(request.body)) {
+    return JSON.parse(request.body.toString('utf8'));
+  }
   if (typeof request.body === 'string') {
     return JSON.parse(request.body);
   }
