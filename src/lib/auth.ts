@@ -40,6 +40,7 @@ export async function fetchAuthStatus(): Promise<AuthStatus> {
   const response = await fetch('/api/auth/status', {
     headers: { Accept: 'application/json' },
     credentials: 'same-origin',
+    cache: 'no-store',
   });
   if (!response.ok) throw new Error(`auth status ${response.status}`);
   const data = (await response.json()) as Partial<AuthStatus>;

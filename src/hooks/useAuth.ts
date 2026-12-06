@@ -18,19 +18,35 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     let alive = true;
-    fetchAuthStatus()
-      .then((next) => {
-        if (!alive) return;
-        setStatus(next);
-        setOffline(false);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setStatus(EMPTY_AUTH_STATUS);
-        setOffline(true);
-      });
+
+    const load = () => {
+      fetchAuthStatus()
+        .then((next) => {
+          if (!alive) return;
+          setStatus(next);
+          setOffline(false);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setStatus((current) => current ?? EMPTY_AUTH_STATUS);
+          setOffline(true);
+        });
+    };
+
+    load();
+
+    // 在另一个标签页完成知乎授权后，回到本页时重新读取 Cookie。
+    const onFocus = () => load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
       alive = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
