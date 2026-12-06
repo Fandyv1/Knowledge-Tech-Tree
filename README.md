@@ -119,6 +119,16 @@
 **打不开或页面空白？**
 先确认访问的是 <https://knowledge-tech-tree-beta.vercel.app/>；Vercel 偶发冷启动或网络波动，刷新即可。深层链接（如 /tree/ai-llm/node/rag）已配置 history fallback。
 
+## 开启线上「新增节点」
+
+Vercel Functions 的文件系统只读，线上写入需要挂一个 Blob Store（仍然存 `custom-nodes.json`，不是数据库）：
+
+1. Vercel 项目 → **Storage → Create → Blob**，名称例如 `knowledge-tech-tree-blobs`，访问级别选 **Public**，连接到当前项目。
+2. Vercel 会自动注入 `BLOB_READ_WRITE_TOKEN`；回到 **Deployments → 最新部署 → Redeploy**。
+3. 访问 `https://knowledge-tech-tree-beta.vercel.app/api/health`，看到 `"customNodesStorage":"blob"` 即生效。
+
+未配置 Blob 时，`/api/custom-nodes` 的 `storage` 为 `file`，线上提交会返回只读提示；本地 `npm start` 仍然可以直接写入 `data/custom-nodes.json`。
+
 ## 标识
 
 主标「星枢」是一颗凹边四芒星，立在四段断续轨道之间，星心嵌一枚黄铜金晶核。星形直接取自画布上的

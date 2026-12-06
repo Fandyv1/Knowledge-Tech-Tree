@@ -115,7 +115,7 @@ export default function NodeDetailPage() {
           </div>
 
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <h1 className="display min-w-0 text-[30px] leading-[1.2] sm:text-[36px]">
+            <h1 className="display min-w-0 text-[30px] leading-[1.2] sm:flex-1 sm:text-[36px]">
               {node.title}
             </h1>
             <FavoriteButton
