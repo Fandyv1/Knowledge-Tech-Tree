@@ -105,7 +105,7 @@
 不需要。三张星图全部可浏览；知乎登录是可选功能，登录后点击右上角头像进入用户中心，查看收藏、昵称/头像并新增节点。登录只读取头像与昵称，不读取收藏、创作或关注数据。
 
 **新增节点存在哪里？**
-写入后端 `data/custom-nodes.json`，与内置节点保持同一套 JSON 结构。当前 Vercel 部署的函数文件系统只读，线上提交会返回「只读文件系统」提示；本地 Node 服务或可写的 Node 主机可以直接落盘。后续可接 Vercel Blob / KV 做线上持久化。
+写入后端 `data/custom-nodes.json`，与内置节点保持同一套 JSON 结构。当前 Vercel Functions 的文件系统只读，因此线上需要接一个 Vercel Blob Store（Storage → Blob，连接项目后自动注入 `BLOB_READ_WRITE_TOKEN`），此时仍然写同一个 `custom-nodes.json` 文档；未配置 Blob 时回退到本地 Node 服务，可直接写入 `data/custom-nodes.json`。
 
 **能直接搜知识点吗？**
 可以。输入知识点标题或关键词（如「Transformer 架构」「pandas DataFrame」），会生成只包含该知识点及其全部前置的星图，而不是跳到完整大图。

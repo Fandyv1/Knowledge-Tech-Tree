@@ -3,6 +3,11 @@ import {
   CustomNodeError,
   listCustomNodes,
 } from '../server/custom-nodes.mjs';
+import {
+  addBlobNode,
+  blobConfigured,
+  listBlobNodes,
+} from '../server/custom-nodes-blob.mjs';
 import { json, readSession } from './_lib/vercel-auth.js';
 
 async function readJsonBody(request) {
@@ -29,7 +34,8 @@ async function readJsonBody(request) {
 export default async function handler(request, response) {
   try {
     if (request.method === 'GET') {
-      return json(response, 200, { ok: true, nodes: listCustomNodes() });
+      const nodes = blobConfigured() ? await listBlobNodes() : listCustomNodes();
+      return json(response, 200, { ok: true, nodes });
     }
 
     if (request.method === 'POST') {
@@ -45,9 +51,9 @@ export default async function handler(request, response) {
       }
 
       const body = await readJsonBody(request);
-      const record = addCustomNode(body, {
-        authorName: session.profile?.name || '',
-      });
+      const record = blobConfigured()
+        ? await addBlobNode(body, { authorName: session.profile?.name || '' })
+        : addCustomNode(body, { authorName: session.profile?.name || '' });
       return json(response, 201, { ok: true, record });
     }
 

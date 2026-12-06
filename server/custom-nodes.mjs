@@ -170,7 +170,10 @@ function writeStore(store) {
   }
 }
 
-export function addCustomNode(input, { authorName = '' } = {}) {
+export function buildCustomNode(
+  input,
+  { authorName = '', existingNodes = [] } = {},
+) {
   if (!input || typeof input !== 'object') {
     throw new CustomNodeError('缺少请求内容。');
   }
@@ -178,9 +181,7 @@ export function addCustomNode(input, { authorName = '' } = {}) {
   if (!GOAL_IDS.has(goalId)) {
     throw new CustomNodeError('未知的学习目标。');
   }
-
-  const store = readStore();
-  if (store.nodes.length >= MAX_NODES) {
+  if (existingNodes.length >= MAX_NODES) {
     throw new CustomNodeError('自定义节点数量已达上限。', {
       status: 429,
       code: 'TOO_MANY_NODES',
@@ -188,7 +189,7 @@ export function addCustomNode(input, { authorName = '' } = {}) {
   }
 
   const id = `custom-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
-  if (store.nodes.some((record) => record?.node?.id === id)) {
+  if (existingNodes.some((record) => record?.node?.id === id)) {
     throw new CustomNodeError('节点 id 冲突，请重试。', {
       status: 409,
       code: 'ID_CONFLICT',
@@ -196,12 +197,20 @@ export function addCustomNode(input, { authorName = '' } = {}) {
   }
 
   const node = normalizeNode(input.node, id, goalId);
-  const record = {
+  return {
     goalId,
     node,
     createdAt: new Date().toISOString(),
     ...(authorName ? { authorName: asString(authorName, 60) } : {}),
   };
+}
+
+export function addCustomNode(input, { authorName = '' } = {}) {
+  const store = readStore();
+  const record = buildCustomNode(input, {
+    authorName,
+    existingNodes: store.nodes,
+  });
 
   store.nodes.push(record);
   writeStore(store);

@@ -18,6 +18,11 @@ import {
   createSession,
   safeNext,
 } from './server/auth.mjs';
+import {
+  addCustomNode,
+  CustomNodeError,
+  listCustomNodes,
+} from './server/custom-nodes.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -138,6 +143,27 @@ function redirect(response, location) {
     Location: location,
   });
   response.end(`Redirecting to ${location}`);
+}
+
+async function readJsonBody(request) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 1_000_000) {
+      throw new CustomNodeError('请求体过大。', { status: 413, code: 'BODY_TOO_LARGE' });
+    }
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new CustomNodeError('请求体不是合法 JSON。', {
+      status: 400,
+      code: 'INVALID_JSON',
+    });
+  }
 }
 
 function failurePage(message) {
@@ -266,6 +292,38 @@ const server = http.createServer(async (request, response) => {
             reason: error?.code || 'OAUTH_FAILED',
           }),
         );
+      }
+    }
+
+    if (pathname === '/api/custom-nodes' && request.method === 'GET') {
+      return json(response, 200, { ok: true, nodes: listCustomNodes() });
+    }
+
+    if (pathname === '/api/custom-nodes' && request.method === 'POST') {
+      const session = sessionFor(request, response);
+      if (
+        !session.token ||
+        (session.expiresAt && session.expiresAt <= Date.now())
+      ) {
+        return json(response, 401, {
+          ok: false,
+          error: { code: 'UNAUTHORIZED', message: '请先登录知乎。' },
+        });
+      }
+      try {
+        const body = await readJsonBody(request);
+        const record = addCustomNode(body, {
+          authorName: session.profile?.name || '',
+        });
+        return json(response, 201, { ok: true, record });
+      } catch (error) {
+        if (error instanceof CustomNodeError) {
+          return json(response, error.status, {
+            ok: false,
+            error: { code: error.code, message: error.message },
+          });
+        }
+        throw error;
       }
     }
 
