@@ -11,7 +11,9 @@ const BLOB_PATH = 'custom-nodes.json';
 const token = process.env.BLOB_READ_WRITE_TOKEN || undefined;
 
 export function blobConfigured() {
-  return Boolean(token);
+  // OIDC 连接默认只注入 BLOB_STORE_ID + VERCEL_OIDC_TOKEN；
+  // 只有手动勾选 read-write token 时才会有 BLOB_READ_WRITE_TOKEN。
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 }
 
 async function readBlobStore() {
