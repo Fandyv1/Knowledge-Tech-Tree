@@ -237,7 +237,7 @@ export default function UserCenterPage() {
         }
         if (data.error?.code === 'READ_ONLY_STORAGE') {
           throw new Error(
-            '当前托管是只读文件系统，节点无法写入。请部署到可写的 Node 主机，或改用外部存储。',
+            '当前托管是只读文件系统。请在 Vercel → Storage 创建 Blob Store 并连接项目，或部署到可写的 Node 主机。',
           );
         }
         throw new Error(data.error?.message || `保存失败（HTTP ${response.status}）`);
