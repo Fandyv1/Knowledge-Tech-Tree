@@ -216,3 +216,25 @@ export function addCustomNode(input, { authorName = '' } = {}) {
   writeStore(store);
   return record;
 }
+
+/** 删除自定义节点；作者名匹配时只允许作者删除。 */
+export function removeCustomNode(id, { authorName = '' } = {}) {
+  const store = readStore();
+  const index = store.nodes.findIndex((record) => record?.node?.id === id);
+  if (index < 0) {
+    throw new CustomNodeError('没有找到这个自定义节点。', {
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+  }
+  const record = store.nodes[index];
+  if (authorName && record.authorName && record.authorName !== authorName) {
+    throw new CustomNodeError('只能删除自己新增的节点。', {
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+  }
+  store.nodes.splice(index, 1);
+  writeStore(store);
+  return record;
+}

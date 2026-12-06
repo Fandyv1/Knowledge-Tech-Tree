@@ -2,11 +2,13 @@ import {
   addCustomNode,
   CustomNodeError,
   listCustomNodes,
+  removeCustomNode,
 } from '../server/custom-nodes.mjs';
 import {
   addBlobNode,
   blobConfigured,
   listBlobNodes,
+  removeBlobNode,
 } from '../server/custom-nodes-blob.mjs';
 import { json, readSession } from './_lib/vercel-auth.js';
 
@@ -61,10 +63,36 @@ export default async function handler(request, response) {
       return json(response, 201, { ok: true, record });
     }
 
-    response.setHeader('Allow', 'GET, POST');
+    if (request.method === 'DELETE') {
+      const session = readSession(request);
+      if (
+        !session?.token ||
+        (session.expiresAt && session.expiresAt <= Date.now())
+      ) {
+        return json(response, 401, {
+          ok: false,
+          error: { code: 'UNAUTHORIZED', message: '请先登录知乎。' },
+        });
+      }
+      const url = new URL(request.url || '/', 'https://placeholder.local');
+      const id = url.searchParams.get('id') || '';
+      if (!id) {
+        return json(response, 400, {
+          ok: false,
+          error: { code: 'INVALID_ID', message: '缺少节点 id。' },
+        });
+      }
+      const authorName = session.profile?.name || '';
+      const record = blobConfigured()
+        ? await removeBlobNode(id, { authorName })
+        : removeCustomNode(id, { authorName });
+      return json(response, 200, { ok: true, record });
+    }
+
+    response.setHeader('Allow', 'GET, POST, DELETE');
     return json(response, 405, {
       ok: false,
-      error: { code: 'METHOD_NOT_ALLOWED', message: '只支持 GET / POST。' },
+      error: { code: 'METHOD_NOT_ALLOWED', message: '只支持 GET / POST / DELETE。' },
     });
   } catch (error) {
     if (error instanceof CustomNodeError) {

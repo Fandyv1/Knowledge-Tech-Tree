@@ -47,7 +47,11 @@ export async function addBlobNode(input, { authorName = '' } = {}) {
     existingNodes: store.nodes,
   });
   store.nodes.push(record);
+  await writeBlobStore(store);
+  return record;
+}
 
+async function writeBlobStore(store) {
   try {
     await put(BLOB_PATH, `${JSON.stringify({ nodes: store.nodes }, null, 2)}\n`, {
       access: 'public',
@@ -63,6 +67,25 @@ export async function addBlobNode(input, { authorName = '' } = {}) {
       code: 'BLOB_WRITE_FAILED',
     });
   }
+}
 
+export async function removeBlobNode(id, { authorName = '' } = {}) {
+  const store = await readBlobStore();
+  const index = store.nodes.findIndex((record) => record?.node?.id === id);
+  if (index < 0) {
+    throw new CustomNodeError('没有找到这个自定义节点。', {
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+  }
+  const record = store.nodes[index];
+  if (authorName && record.authorName && record.authorName !== authorName) {
+    throw new CustomNodeError('只能删除自己新增的节点。', {
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+  }
+  store.nodes.splice(index, 1);
+  await writeBlobStore(store);
   return record;
 }
