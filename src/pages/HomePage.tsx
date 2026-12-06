@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useGoals } from '../components/GoalsProvider';
 import { useAnalysisMachine } from '../hooks/useAnalysisMachine';
 import type { SearchTarget } from '../lib/search';
@@ -66,6 +66,13 @@ export default function HomePage() {
         </div>
         <div className="flex items-center gap-3">
           <p className="micro hidden md:block">LOCAL ARCHIVE · VOL. 01</p>
+          <Link
+            to="/me"
+            className="btn-link text-[12px]"
+            title="用户中心：收藏与自定义节点"
+          >
+            用户中心
+          </Link>
           <AuthControl />
         </div>
       </header>
