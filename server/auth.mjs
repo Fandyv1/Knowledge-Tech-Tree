@@ -320,21 +320,36 @@ export function createAuth({
 
   async function fetchProfile(token) {
     if (!accessSecret) return null;
-    try {
-      const response = await fetchImpl(USER_URL, {
-        headers: {
-          Authorization: `Bearer ${accessSecret}`,
-          'X-OAuth-Token': token,
-          'X-Request-Timestamp': String(Math.floor(now() / 1000)),
-          Accept: 'application/json',
-        },
-        signal: timeoutSignal(5000),
-      });
-      if (!response.ok) return null;
-      return profileFromPayload(await response.json());
-    } catch {
-      return null;
+    const attempts = [
+      {
+        Authorization: ['Bearer', accessSecret].join(' '),
+        'X-OAuth-Token': token,
+      },
+      {
+        Authorization: ['Bearer', token].join(' '),
+      },
+      {
+        Authorization: token,
+      },
+    ];
+    for (const headers of attempts) {
+      try {
+        const response = await fetchImpl(USER_URL, {
+          headers: {
+            ...headers,
+            'X-Request-Timestamp': String(Math.floor(now() / 1000)),
+            Accept: 'application/json',
+          },
+          signal: timeoutSignal(5000),
+        });
+        if (!response.ok) continue;
+        const profile = profileFromPayload(await response.json());
+        if (profile) return profile;
+      } catch {
+        // 尝试下一种鉴权头组合
+      }
     }
+    return null;
   }
 
   async function refreshProfile(session) {
@@ -343,6 +358,50 @@ export function createAuth({
     session.profileTriedAt = now();
     session.profile = await fetchProfile(session.token);
     return session.profile;
+  }
+
+  /** 仅用于诊断：不返回 token / Access Secret，只返回 HTTP 状态与字段名。 */
+  async function debugProfile(session) {
+    if (!session.token) return { tokenPresent: false };
+    if (!accessSecret) return { tokenPresent: true, accessSecret: false };
+    try {
+      const response = await fetchImpl(USER_URL, {
+        headers: {
+          Authorization: ['Bearer', accessSecret].join(' '),
+          'X-OAuth-Token': session.token,
+          'X-Request-Timestamp': String(Math.floor(now() / 1000)),
+          Accept: 'application/json',
+        },
+        signal: timeoutSignal(5000),
+      });
+      const text = await response.text();
+      let payload = null;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        // ignore
+      }
+      return {
+        tokenPresent: true,
+        accessSecret: true,
+        userStatus: response.status,
+        code: payload?.code ?? null,
+        message:
+          typeof payload?.message === 'string'
+            ? payload.message.slice(0, 200)
+            : typeof payload?.data === 'string'
+              ? payload.data.slice(0, 200)
+              : null,
+        keys: payload && typeof payload === 'object' ? Object.keys(payload) : [],
+        dataKeys:
+          payload?.data && typeof payload.data === 'object'
+            ? Object.keys(payload.data)
+            : [],
+        profile: payload ? profileFromPayload(payload) : null,
+      };
+    } catch (error) {
+      return { tokenPresent: true, accessSecret: true, error: error?.message || 'fetch failed' };
+    }
   }
 
   async function callback(session, request, url) {
@@ -391,6 +450,7 @@ export function createAuth({
     start,
     callback,
     refreshProfile,
+    debugProfile,
     record,
     logout,
     _hasAccessSecret: Boolean(accessSecret),
