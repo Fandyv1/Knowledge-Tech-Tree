@@ -127,6 +127,9 @@ export function profileFromPayload(payload) {
     source.AvatarURL ||
     source.avatar_large ||
     source.avatarLarge ||
+    source.avatar_path ||
+    source.avatarPath ||
+    source.AvatarPath ||
     (typeof source.avatar === 'string' ? source.avatar : source.avatar?.url) ||
     (typeof source.Avatar === 'string' ? source.Avatar : source.Avatar?.url) ||
     null;
@@ -322,11 +325,11 @@ export function createAuth({
     if (!accessSecret) return null;
     const attempts = [
       {
-        Authorization: ['Bearer', accessSecret].join(' '),
-        'X-OAuth-Token': token,
+        Authorization: ['Bearer', token].join(' '),
       },
       {
-        Authorization: ['Bearer', token].join(' '),
+        Authorization: ['Bearer', accessSecret].join(' '),
+        'X-OAuth-Token': token,
       },
       {
         Authorization: token,
@@ -367,8 +370,7 @@ export function createAuth({
     try {
       const response = await fetchImpl(USER_URL, {
         headers: {
-          Authorization: ['Bearer', accessSecret].join(' '),
-          'X-OAuth-Token': session.token,
+          Authorization: ['Bearer', session.token].join(' '),
           'X-Request-Timestamp': String(Math.floor(now() / 1000)),
           Accept: 'application/json',
         },
