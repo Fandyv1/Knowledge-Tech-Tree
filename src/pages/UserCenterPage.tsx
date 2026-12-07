@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useFavorites } from '../components/FavoritesProvider';
@@ -108,6 +109,7 @@ export default function UserCenterPage() {
   const [goalId, setGoalId] = useState('');
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [submitting, setSubmitting] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(
     null,
   );
@@ -127,9 +129,27 @@ export default function UserCenterPage() {
 
   useEffect(() => {
     if (!location.hash) return;
+    if (location.hash === '#new-node') {
+      setFormOpen(true);
+      return;
+    }
     const target = document.getElementById(location.hash.slice(1));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [location.hash]);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFormOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [formOpen]);
 
   const groups = useMemo(() => groupFavorites(items, goals), [items, goals]);
   const recent = useMemo(() => recentCustomNodes(records, 6), [records]);
@@ -249,6 +269,7 @@ export default function UserCenterPage() {
         ...initialDraft(),
         category: selectedGoal.categories[0]?.id ?? '',
       });
+      setFormOpen(false);
       navigate(`/tree/${data.record.goalId}/node/${data.record.node.id}`);
     } catch (error) {
       setMessage({
@@ -272,9 +293,6 @@ export default function UserCenterPage() {
             返回首页
           </Link>
           <div className="flex items-center gap-2">
-            <Link to="/me#new-node" className="btn h-8 px-3 text-[12px]">
-              新增节点
-            </Link>
             <AuthControl compact />
           </div>
         </div>
@@ -342,9 +360,13 @@ export default function UserCenterPage() {
               <a href="#favorites" className="btn h-8 px-3 text-[12px]">
                 我的收藏
               </a>
-              <a href="#new-node" className="btn h-8 px-3 text-[12px]">
+              <button
+                type="button"
+                className="btn h-8 px-3 text-[12px]"
+                onClick={() => setFormOpen(true)}
+              >
                 新增节点
-              </a>
+              </button>
               <span className="micro ml-auto hidden sm:block">
                 FAVORITES &amp; CUSTOM NODES
               </span>
@@ -421,15 +443,42 @@ export default function UserCenterPage() {
               )}
             </section>
 
-            <section id="new-node" className="scroll-mt-24 border-t border-white/10 py-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="display text-[22px]">新增节点</h2>
-                <span className="micro">CONTRIBUTE TO THE ATLAS</span>
-              </div>
-              <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-paper-400">
-                按现有节点结构补一个知识点：标题、分类、摘要、为什么学、概述、用途、素材、知乎关键词和前置节点。
-                提交后写入后端 JSON，并出现在对应星图里。
-              </p>
+            {formOpen &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[1000] flex items-start justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm sm:p-8"
+                  onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setFormOpen(false);
+                  }}
+                >
+                  <div
+                    className="relative my-4 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto border border-white/15 bg-ink-950 shadow-2xl sm:my-8"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="new-node-title"
+                  >
+                    <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-ink-950 px-5 py-3">
+                      <div>
+                        <p className="micro">CONTRIBUTE TO THE ATLAS</p>
+                        <h2 id="new-node-title" className="display mt-1 text-[22px]">
+                          新增节点
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn h-8 px-3 text-[12px]"
+                        onClick={() => setFormOpen(false)}
+                        aria-label="关闭新增节点弹窗"
+                      >
+                        关闭
+                      </button>
+                    </div>
+
+                    <section id="new-node" className="px-5 pb-6 pt-4">
+                      <p className="max-w-2xl text-[12.5px] leading-relaxed text-paper-400">
+                        按现有节点结构补一个知识点：标题、分类、摘要、为什么学、概述、用途、素材、知乎关键词和前置节点。
+                        提交后写入后端 JSON，并出现在对应星图里。
+                      </p>
 
               {message && (
                 <p
@@ -680,7 +729,11 @@ export default function UserCenterPage() {
                   </span>
                 </div>
               </form>
-            </section>
+                    </section>
+                  </div>
+                </div>,
+                document.body,
+              )}
 
             <section id="recent" className="scroll-mt-24 border-t border-white/10 py-8">
               <div className="flex items-baseline justify-between gap-3">
@@ -689,7 +742,7 @@ export default function UserCenterPage() {
               </div>
               {recent.length === 0 ? (
                 <p className="mt-3 text-[12.5px] text-paper-500">
-                  还没有自定义节点。上面提交第一个，它会出现在星图和这里。
+                  还没有自定义节点。点上方「新增节点」提交第一个，它会出现在星图和这里。
                 </p>
               ) : (
                 <ul className="mt-3 border-t border-white/10">
