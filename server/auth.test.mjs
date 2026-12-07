@@ -31,8 +31,10 @@ function fakeFetch(calls, { token = 'tok_123', expires = 3600, user } = {}) {
         JSON.stringify(
           user ?? {
             data: {
-              name: 'Kai',
-              avatar_url: 'https://pic.example.com/a.png',
+              uid: '1234567890123456789',
+              hash_id: 'kai',
+              fullname: 'Kai',
+              avatar_path: 'https://pic.example.com/a.png',
               headline: '在知乎学习',
               url: 'https://www.zhihu.com/people/kai',
             },
@@ -155,6 +157,10 @@ describe('createAuth login flow', () => {
     expect(form.get('code')).toBe('code_1');
     expect(form.get('app_key')).toBe('secret-key');
     expect(form.get('redirect_uri')).toBe('https://atlas.example.com/auth/callback');
+
+    const userCall = calls.find((call) => call.url === USER_URL);
+    expect(userCall.options.headers.Authorization).toBe('Bearer tok_123');
+    expect(userCall.options.headers['X-OAuth-Token']).toBeUndefined();
 
     const status = auth.status(session, request);
     expect(status.configured).toBe(true);
